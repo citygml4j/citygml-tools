@@ -5,15 +5,15 @@
 
 package org.citygml4j.tools.command.statistics;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.NullNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.citygml4j.core.model.CityGMLVersion;
 import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.xml.module.citygml.CityGMLModules;
 import org.xmlobjects.gml.model.geometry.Envelope;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.NullNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.nio.file.Path;
 import java.util.*;
@@ -169,7 +169,9 @@ public class Statistics {
     }
 
     public void addGenericAttribute(String name, String type) {
-        genericAttributes.put(name, type);
+        if (name != null) {
+            genericAttributes.put(name, type);
+        }
     }
 
     public void addFeatureHierarchy(List<String> hierarchy) {
@@ -445,13 +447,13 @@ public class Statistics {
             ObjectNode attributes = (ObjectNode) statistics.get("genericAttributes");
             printer.accept("=== Generic attributes ===========");
             attributes.propertyStream().forEach(field -> printer.accept("\"" + (field.getKey()) + "\" (" +
-                    field.getValue().asText() + ")"));
+                    field.getValue().asString() + ")"));
         }
 
         if (statistics.path("hierarchies").isArray()) {
             ArrayNode hierarchies = (ArrayNode) statistics.get("hierarchies");
             printer.accept("=== Aggregated hierarchies =======");
-            hierarchies.elements().forEachRemaining(hierarchy -> printHierarchies(hierarchy, 0, printer));
+            hierarchies.forEach(hierarchy -> printHierarchies(hierarchy, 0, printer));
         }
 
         printer.accept("==================================");
@@ -462,7 +464,7 @@ public class Statistics {
             String indent = level > 0 ? "    ".repeat(level) : "";
             Map.Entry<String, JsonNode> object = hierarchy.properties().iterator().next();
             printer.accept(indent + "|-- " + object.getKey() + " (" + object.getValue() + ")");
-            hierarchy.path("children").elements().forEachRemaining(child -> printHierarchies(child, level + 1, printer));
+            hierarchy.path("children").forEach(child -> printHierarchies(child, level + 1, printer));
         }
     }
 

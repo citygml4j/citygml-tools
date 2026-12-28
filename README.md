@@ -85,7 +85,7 @@ The `from-cityjson` and `to-cityjson` commands support [CityJSON](https://www.ci
 
 ## System requirements
 
-* Java 17 or higher
+* Java 21 or higher
 
 citygml-tools can be run on any platform providing appropriate Java support.
 

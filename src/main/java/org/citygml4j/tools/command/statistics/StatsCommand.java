@@ -5,10 +5,6 @@
 
 package org.citygml4j.tools.command.statistics;
 
-import com.fasterxml.jackson.core.JsonEncoding;
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.core.AbstractGenericAttribute;
 import org.citygml4j.core.model.core.ImplicitGeometry;
@@ -35,6 +31,7 @@ import org.xmlobjects.stream.XMLReader;
 import org.xmlobjects.stream.XMLReaderFactory;
 import org.xmlobjects.xml.Attributes;
 import picocli.CommandLine;
+import tools.jackson.databind.ObjectMapper;
 
 import javax.xml.namespace.QName;
 import java.nio.file.Path;
@@ -237,9 +234,9 @@ public class StatsCommand implements Command {
     }
 
     private void writeStatistics(Path outputFile, Statistics statistics, ObjectMapper objectMapper) throws ExecutionException {
-        try (JsonGenerator writer = objectMapper.createGenerator(outputFile.toFile(), JsonEncoding.UTF8)) {
-            writer.setPrettyPrinter(new DefaultPrettyPrinter());
-            writer.writeObject(statistics.toJson(objectMapper));
+        try {
+            objectMapper.writerWithDefaultPrettyPrinter()
+                    .writeValue(outputFile.toFile(), statistics.toJson(objectMapper));
         } catch (Exception e) {
             throw new ExecutionException("Failed to write JSON file " + outputFile.toAbsolutePath() + ".", e);
         }
