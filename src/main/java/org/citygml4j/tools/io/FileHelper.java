@@ -8,13 +8,15 @@ package org.citygml4j.tools.io;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.net.URL;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 public class FileHelper {
+    // at least two characters to distinguish URL schemes from Windows drive letters
+    private static final Pattern URL_PATTERN = Pattern.compile("\\s*[a-zA-Z][a-zA-Z0-9+.-]+:");
 
     public static String appendFileNameSuffix(Path file, String suffix) {
         return appendFileNameSuffix(file.getFileName().toString(), suffix);
@@ -70,12 +72,7 @@ public class FileHelper {
     }
 
     public static boolean isURL(String location) {
-        try {
-            new URL(location);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        return URL_PATTERN.matcher(location).lookingAt();
     }
 
     public static List<String> getWorldFiles(String fileName) {

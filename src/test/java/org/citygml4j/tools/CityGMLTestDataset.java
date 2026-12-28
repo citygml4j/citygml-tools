@@ -60,12 +60,38 @@ public class CityGMLTestDataset {
         List<String> args = new ArrayList<>(List.of(command));
         args.addAll(List.of(options));
         args.addAll(List.of("-o", output.toString(), input.toString()));
-        int exitCode = new CityGMLTools().execute(args.toArray(new String[0]));
-        assertEquals(CommandLine.ExitCode.OK, exitCode);
+        assertEquals(CommandLine.ExitCode.OK, execute(args.toArray(new String[0])));
 
+        return parse(output.resolve(input.getFileName()));
+    }
+
+    public static int execute(String... args) throws Exception {
+        return new CityGMLTools().execute(args);
+    }
+
+    public static Document parse(Path file) throws Exception {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
-        return factory.newDocumentBuilder().parse(output.resolve(input.getFileName()).toFile());
+        return factory.newDocumentBuilder().parse(file.toFile());
+    }
+
+    public static String tabulatedTimeseries(String fileLocation) {
+        return """
+                <core:cityObjectMember>
+                  <bldg:Building gml:id="B">
+                    <core:dynamizer>
+                      <dyn:Dynamizer>
+                        <dyn:attributeRef>B</dyn:attributeRef>
+                        <dyn:dynamicData>
+                          <dyn:TabulatedFileTimeseries>
+                            <dyn:fileLocation>%s</dyn:fileLocation>
+                          </dyn:TabulatedFileTimeseries>
+                        </dyn:dynamicData>
+                      </dyn:Dynamizer>
+                    </core:dynamizer>
+                  </bldg:Building>
+                </core:cityObjectMember>
+                """.formatted(fileLocation);
     }
 
     public static void assertReferencesResolved(Document document) {

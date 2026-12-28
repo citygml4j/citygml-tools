@@ -4,20 +4,18 @@
 
 ### Changed
 - **Breaking:** Java 21 is now the minimum required version for running citygml-tools.
-- Updated citygml4j to 4.0.2, GeoTools to 35.3, Saxon-HE to 13.1, and Woodstox to 7.3.0.
+- **Breaking:** The `merge` command now names the default resource directories after the output file, for example
+  `city_textures` instead of `merged_textures`. It also writes the combined extent by default if all input files have an
+  extent with the same CRS.
 - CityGML output files now use `https` URLs for the default CityGML schema locations.
+- Updated citygml4j to 4.0.2, GeoTools to 35.3, Saxon-HE to 13.1, and Woodstox to 7.3.0.
 
 ### Fixed
-- Fixed the `upgrade` command losing geometries, creating dangling XLinks or empty appearance targets, and failing with
-  a `NullPointerException` when resolving geometry references.
-- Fixed the `--use-lod4-as-lod3` option of the `upgrade` command losing geometries, for example single curves or LoD3
-  geometries when the LoD4 cannot be converted.
-- Fixed the `filter-lods` command removing geometries and implicit geometry templates that are still referenced from the
-  remaining LoDs. A warning is logged if the geometry belongs to another top-level city object and cannot be kept.
-- Fixed a `NullPointerException` of the `subset` command for templates of nested city objects and unresolvable template
-  references.
-- Fixed the `to-local-apps` command creating duplicate texture targets and losing appearances of templates of nested city
-  objects.
+- Fixed the `upgrade`, `filter-lods` and `to-local-apps` commands losing geometries, templates or appearances.
+- Fixed a `NullPointerException` in the `upgrade`, `subset` and `merge` commands.
+- Fixed the `merge` command losing the CRS, overwriting input and resource files, breaking external references, and
+  ignoring the `--library-objects` and `--point-files` options.
+- Fixed random failures and missing timeseries files when copying external resources.
 
 ## [2.5.0] - 2026-04-19
 

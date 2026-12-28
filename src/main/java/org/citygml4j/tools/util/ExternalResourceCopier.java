@@ -10,6 +10,7 @@ import org.citygml4j.core.model.appearance.ParameterizedTexture;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.model.dynamizer.StandardFileTimeseries;
+import org.citygml4j.core.model.dynamizer.TabulatedFileTimeseries;
 import org.citygml4j.core.model.pointcloud.PointCloud;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.ExecutionException;
@@ -69,7 +70,7 @@ public class ExternalResourceCopier implements AutoCloseable {
         try {
             processor.close();
         } catch (Exception e) {
-            throw new ExecutionException("Failed to process external resources.", exception);
+            throw new ExecutionException("Failed to process external resources.", e);
         }
     }
 
@@ -113,6 +114,13 @@ public class ExternalResourceCopier implements AutoCloseable {
 
         @Override
         public void visit(StandardFileTimeseries timeseries) {
+            if (!skipTypes.contains(ResourceType.TIMESERIES_FILE)) {
+                timeseries.setFileLocation(process(timeseries.getFileLocation()));
+            }
+        }
+
+        @Override
+        public void visit(TabulatedFileTimeseries timeseries) {
             if (!skipTypes.contains(ResourceType.TIMESERIES_FILE)) {
                 timeseries.setFileLocation(process(timeseries.getFileLocation()));
             }

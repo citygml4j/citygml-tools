@@ -38,9 +38,9 @@ public class FileCopier implements AutoCloseable {
                 try {
                     if (!targetDirs.contains(target.getParent().toString())) {
                         synchronized (lock) {
-                            if (targetDirs.add(target.getParent().toString())
-                                    && !Files.exists(target.getParent())) {
+                            if (!targetDirs.contains(target.getParent().toString())) {
                                 Files.createDirectories(target.getParent());
+                                targetDirs.add(target.getParent().toString());
                             }
                         }
                     }

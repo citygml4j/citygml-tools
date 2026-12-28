@@ -10,6 +10,7 @@ import org.citygml4j.core.model.appearance.ParameterizedTexture;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.model.dynamizer.StandardFileTimeseries;
+import org.citygml4j.core.model.dynamizer.TabulatedFileTimeseries;
 import org.citygml4j.core.model.pointcloud.PointCloud;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.ExecutionException;
@@ -24,28 +25,33 @@ import org.xmlobjects.gml.model.base.AbstractGML;
 import org.xmlobjects.gml.model.base.AbstractInlineOrByReferenceProperty;
 import org.xmlobjects.gml.model.base.AbstractReference;
 import org.xmlobjects.gml.model.base.ResolvableAssociation;
+import org.xmlobjects.gml.model.feature.BoundingShape;
+import org.xmlobjects.gml.model.geometry.Envelope;
+import org.xmlobjects.gml.util.EnvelopeOptions;
 
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class MergeProcessor implements AutoCloseable {
+    private static final int MAX_LISTED_RESOURCES = 5;
+    private static final Pattern LOCATION_PATTERN = Pattern.compile("[#:/?]");
+
     private final Logger log = Logger.getInstance();
     private final Path outputDir;
+    private final String defaultDirPrefix;
+    private final Map<Type, String> customDirs = new EnumMap<>(Type.class);
     private final Processor processor = new Processor();
 
-    private String textureDir = "merged_textures";
-    private String libraryObjectDir = "merged_library_objects";
-    private String pointFileDir = "merged_point_files";
-    private String timeseriesDir = "merged_timeseries";
     private IdMode idMode = IdMode.KEEP_ALL;
     private int buckets = 10;
     private String rootSrsName;
 
-    private volatile boolean shouldProcess = true;
+    private boolean shouldProcess = true;
     private Exception exception;
 
     public enum IdMode {
@@ -59,41 +65,49 @@ public class MergeProcessor implements AutoCloseable {
         }
     }
 
-    private MergeProcessor(Path outputDir) {
-        this.outputDir = outputDir;
+    private enum Type {
+        TEXTURE("tex_", "_textures"),
+        LIBRARY_OBJECT("lib_", "_library_objects"),
+        POINT_CLOUD_FILE("pnt_", "_point_files"),
+        TIMESERIES_FILE("tms_", "_timeseries");
+
+        private final String prefix;
+        private final String defaultDirSuffix;
+
+        Type(String prefix, String defaultDirSuffix) {
+            this.prefix = prefix;
+            this.defaultDirSuffix = defaultDirSuffix;
+        }
+    }
+
+    private MergeProcessor(Path outputFile) {
+        outputDir = outputFile.getParent();
+        defaultDirPrefix = FileHelper.stripFileExtension(outputFile);
     }
 
     public static MergeProcessor of(OutputFile outputFile) {
-        return new MergeProcessor(outputFile.getFile().getParent());
+        return new MergeProcessor(outputFile.getFile());
     }
 
     public MergeProcessor withTextureDir(String textureDir) {
-        if (textureDir != null) {
-            this.textureDir = textureDir;
-        }
-
-        return this;
+        return withCustomDir(Type.TEXTURE, textureDir);
     }
 
     public MergeProcessor withLibraryObjectDir(String libraryObjectDir) {
-        if (libraryObjectDir != null) {
-            this.libraryObjectDir = libraryObjectDir;
-        }
-
-        return this;
+        return withCustomDir(Type.LIBRARY_OBJECT, libraryObjectDir);
     }
 
     public MergeProcessor withPointFileDir(String pointFileDir) {
-        if (pointFileDir != null) {
-            this.pointFileDir = pointFileDir;
-        }
-
-        return this;
+        return withCustomDir(Type.POINT_CLOUD_FILE, pointFileDir);
     }
 
     public MergeProcessor withTimeseriesDir(String timeseriesDir) {
-        if (timeseriesDir != null) {
-            this.timeseriesDir = timeseriesDir;
+        return withCustomDir(Type.TIMESERIES_FILE, timeseriesDir);
+    }
+
+    private MergeProcessor withCustomDir(Type type, String customDir) {
+        if (customDir != null) {
+            customDirs.put(type, customDir);
         }
 
         return this;
@@ -130,7 +144,9 @@ public class MergeProcessor implements AutoCloseable {
     public void process(AbstractFeature feature, InputFile inputFile, Set<String> topLevelIds) throws ExecutionException {
         if (shouldProcess) {
             processor.process(feature, inputFile, topLevelIds);
-        } else if (exception != null) {
+        }
+
+        if (exception != null) {
             throw new ExecutionException("Failed to process external resources.", exception);
         }
     }
@@ -151,29 +167,28 @@ public class MergeProcessor implements AutoCloseable {
     private class Processor extends ObjectWalker implements AutoCloseable {
         private final FileCopier fileCopier = new FileCopier();
         private final Map<String, String> copied = new HashMap<>();
+        private final Set<String> missing = new LinkedHashSet<>();
         private final Map<String, String> idMappings = new HashMap<>();
         private final Map<Type, Long> counter = new HashMap<>();
 
-        private Path inputDir;
+        private InputFile inputFile;
         private Set<String> topLevelIds;
 
-        private enum Type {
-            TEXTURE("tex_"),
-            LIBRARY_OBJECT("lib_"),
-            POINT_CLOUD_FILE("pnt_"),
-            TIMESERIES_FILE("tms_");
-
-            private final String prefix;
-
-            Type(String prefix) {
-                this.prefix = prefix;
-            }
+        void process(AbstractFeature feature, InputFile inputFile, Set<String> topLevelIds) {
+            this.inputFile = inputFile;
+            this.topLevelIds = topLevelIds != null ? topLevelIds : Set.of();
+            addMissingEnvelope(feature);
+            feature.accept(this);
         }
 
-        void process(AbstractFeature feature, InputFile inputFile, Set<String> topLevelIds) {
-            this.inputDir = inputFile.getFile().getParent();
-            this.topLevelIds = topLevelIds != null ? topLevelIds : Set.of();
-            feature.accept(this);
+        private void addMissingEnvelope(AbstractFeature feature) {
+            if (rootSrsName != null
+                    && (feature.getBoundedBy() == null || !feature.getBoundedBy().isSetEnvelope())) {
+                Envelope envelope = feature.computeEnvelope(EnvelopeOptions.defaults());
+                if (envelope.isValid()) {
+                    feature.setBoundedBy(new BoundingShape(envelope));
+                }
+            }
         }
 
         @Override
@@ -210,13 +225,13 @@ public class MergeProcessor implements AutoCloseable {
 
         @Override
         public void visit(AbstractReference<?> reference) {
-            if (idMode != IdMode.KEEP_ALL) {
+            if (idMode != IdMode.KEEP_ALL && reference != null) {
                 updateReference(reference, reference.getHref());
             }
         }
 
         private void updateReference(ResolvableAssociation<?> association, String reference) {
-            if (reference != null) {
+            if (reference != null && isLocalReference(reference)) {
                 String id = FeatureHelper.getIdFromReference(reference);
                 if (!topLevelIds.contains(id)) {
                     association.setHref("#" + idMappings.computeIfAbsent(id, v -> FeatureHelper.createId()));
@@ -224,41 +239,59 @@ public class MergeProcessor implements AutoCloseable {
             }
         }
 
+        private boolean isLocalReference(String reference) {
+            return reference.startsWith("#") || !LOCATION_PATTERN.matcher(reference).find();
+        }
+
         @Override
         public void visit(ParameterizedTexture texture) {
-            texture.setImageURI(process(texture.getImageURI(), Type.TEXTURE, textureDir));
+            texture.setImageURI(process(texture.getImageURI(), Type.TEXTURE));
             super.visit(texture);
         }
 
         @Override
         public void visit(GeoreferencedTexture texture) {
             String imageURI = texture.getImageURI();
-            texture.setImageURI(process(imageURI, Type.TEXTURE, textureDir));
-            copyWorldFiles(imageURI, texture.getImageURI());
+            texture.setImageURI(process(imageURI, Type.TEXTURE));
+            copyWorldFile(imageURI, texture.getImageURI());
             super.visit(texture);
         }
 
         @Override
         public void visit(ImplicitGeometry implicitGeometry) {
-            implicitGeometry.setLibraryObject(
-                    process(implicitGeometry.getLibraryObject(), Type.LIBRARY_OBJECT, libraryObjectDir));
+            implicitGeometry.setLibraryObject(process(implicitGeometry.getLibraryObject(), Type.LIBRARY_OBJECT));
             super.visit(implicitGeometry);
         }
 
         @Override
         public void visit(PointCloud pointCloud) {
-            pointCloud.setPointFile(process(pointCloud.getPointFile(), Type.POINT_CLOUD_FILE, pointFileDir));
+            pointCloud.setPointFile(process(pointCloud.getPointFile(), Type.POINT_CLOUD_FILE));
             super.visit(pointCloud);
         }
 
         @Override
         public void visit(StandardFileTimeseries timeseries) {
-            timeseries.setFileLocation(process(timeseries.getFileLocation(), Type.TIMESERIES_FILE, timeseriesDir));
+            timeseries.setFileLocation(process(timeseries.getFileLocation(), Type.TIMESERIES_FILE));
+            super.visit(timeseries);
+        }
+
+        @Override
+        public void visit(TabulatedFileTimeseries timeseries) {
+            timeseries.setFileLocation(process(timeseries.getFileLocation(), Type.TIMESERIES_FILE));
             super.visit(timeseries);
         }
 
         @Override
         public void reset() {
+            if (!missing.isEmpty()) {
+                log.warn("Failed to find " + missing.size() + " external resource(s) of " + inputFile +
+                        ". Keeping the original location: " + missing.stream()
+                        .limit(MAX_LISTED_RESOURCES)
+                        .collect(Collectors.joining(", ")) +
+                        (missing.size() > MAX_LISTED_RESOURCES ? ", ..." : "."));
+            }
+
+            missing.clear();
             copied.clear();
             idMappings.clear();
             topLevelIds = null;
@@ -273,63 +306,91 @@ public class MergeProcessor implements AutoCloseable {
             }
         }
 
-        private String process(String location, Type type, String resourceDir) {
-            Path source = getSourcePath(location);
-            if (source != null) {
-                String targetURI = copied.get(source.toString());
-                if (targetURI == null) {
-                    Path target = getTargetPath(source, type, resourceDir);
-                    targetURI = outputDir.relativize(target).toString().replace("\\", "/");
-                    copied.put(source.toString(), targetURI);
-                    copy(source, target);
-                }
-
-                return targetURI;
-            } else {
+        private String process(String location, Type type) {
+            if (location == null || location.isEmpty() || FileHelper.isURL(location)) {
                 return location;
             }
+
+            Path source = getSourcePath(location);
+            String targetURI = source != null ? copied.get(source.toString()) : null;
+            if (targetURI == null) {
+                if (source == null || !Files.isRegularFile(source)) {
+                    missing.add(location);
+                    return location;
+                }
+
+                Path target = getTargetPath(source, type);
+                targetURI = outputDir.relativize(target).toString().replace("\\", "/");
+                copied.put(source.toString(), targetURI);
+                copy(source, target);
+            }
+
+            return targetURI;
         }
 
         private Path getSourcePath(String location) {
-            return location != null
-                    && !location.isEmpty()
-                    && !FileHelper.isURL(location) ?
-                    inputDir.resolve(location.replace("\\", "/")).toAbsolutePath().normalize() :
-                    null;
+            try {
+                return inputFile.getFile().resolveSibling(location.replace("\\", "/")).toAbsolutePath().normalize();
+            } catch (InvalidPathException e) {
+                return null;
+            }
         }
 
-        private Path getTargetPath(Path source, Type type, String resourceDir) {
-            Path target = outputDir.resolve(resourceDir);
-            long counter = this.counter.merge(type, 1L, Long::sum);
-            if (buckets > 0) {
-                long bucket = Math.abs((counter - 1) % buckets + 1);
-                target = target.resolve(String.valueOf(bucket));
+        private Path getTargetPath(Path source, Type type) {
+            String customDir = customDirs.get(type);
+            Path resourceDir = outputDir.resolve(customDir != null ?
+                    customDir :
+                    defaultDirPrefix + type.defaultDirSuffix);
+
+            if (customDir == null && source.startsWith(resourceDir)) {
+                fail(new IOException("The input file " + inputFile + " uses resources from " + resourceDir +
+                        ", which is overwritten by this command."));
             }
 
-            return target.resolve(type.prefix + counter + "." + FileHelper.getFileExtension(source));
+            String extension = FileHelper.getFileExtension(source);
+            Path target;
+            do {
+                long counter = this.counter.merge(type, 1L, Long::sum);
+                Path bucketDir = buckets > 0 ?
+                        resourceDir.resolve(String.valueOf((counter - 1) % buckets + 1)) :
+                        resourceDir;
+                target = bucketDir.resolve(type.prefix + counter + (extension.isEmpty() ? "" : "." + extension));
+            } while (customDir != null && Files.exists(target));
+
+            return target;
         }
 
-        private void copyWorldFiles(String location, String targetURI) {
-            Path source = getSourcePath(location);
-            if (source != null) {
+        private void copyWorldFile(String location, String targetURI) {
+            Path source = location != null && !FileHelper.isURL(location) ? getSourcePath(location) : null;
+            if (source != null && copied.containsKey(source.toString())) {
                 for (String worldFile : FileHelper.getWorldFiles(source.getFileName().toString())) {
                     Path candidate = source.resolveSibling(worldFile);
-                    if (copied.put(candidate.toString(), "") == null) {
-                        copy(candidate, outputDir.resolve(targetURI + "w").toAbsolutePath());
+                    if (Files.isRegularFile(candidate)) {
+                        if (copied.put(candidate.toString(), "") == null) {
+                            copy(candidate, outputDir.resolve(targetURI + "w").toAbsolutePath());
+                        }
+
+                        break;
                     }
                 }
             }
         }
 
         private void copy(Path source, Path target) {
-            if (Files.exists(source)) {
+            if (shouldProcess) {
                 log.debug("Copying external resource " + source + " to " + target + ".");
                 try {
                     fileCopier.copy(source, target);
                 } catch (Exception e) {
-                    shouldProcess = false;
-                    exception = e;
+                    fail(e);
                 }
+            }
+        }
+
+        private void fail(Exception e) {
+            shouldProcess = false;
+            if (exception == null) {
+                exception = e;
             }
         }
     }

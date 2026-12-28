@@ -26,6 +26,8 @@ import org.xmlobjects.gml.model.geometry.Envelope;
 import org.xmlobjects.gml.util.EnvelopeOptions;
 import picocli.CommandLine;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -60,21 +62,24 @@ public class MergeCommand implements Command {
     @CommandLine.Mixin
     private CityGMLOutputVersion version;
 
-    @CommandLine.Option(names = {"-t", "--textures"}, paramLabel = "<dir>", defaultValue = "merged_textures",
-            description = "Relative directory to store texture files (default: ${DEFAULT-VALUE}).")
+    @CommandLine.Option(names = {"-t", "--textures"}, paramLabel = "<dir>",
+            description = "Relative directory to store texture files " +
+                    "(default: <output file name>_textures).")
     private String textureDir;
 
     @CommandLine.Option(names = {"-l", "--library-objects"}, paramLabel = "<dir>",
-            defaultValue = "merged_library_objects",
-            description = "Relative directory to store library objects (default: ${DEFAULT-VALUE}).")
+            description = "Relative directory to store library objects " +
+                    "(default: <output file name>_library_objects).")
     private String libraryObjectDir;
 
-    @CommandLine.Option(names = {"-p", "--point-files"}, paramLabel = "<dir>", defaultValue = "merged_point_files",
-            description = "Relative directory to store point cloud files (default: ${DEFAULT-VALUE}).")
+    @CommandLine.Option(names = {"-p", "--point-files"}, paramLabel = "<dir>",
+            description = "Relative directory to store point cloud files " +
+                    "(default: <output file name>_point_files).")
     private String pointFileDir;
 
-    @CommandLine.Option(names = {"-s", "--timeseries"}, paramLabel = "<dir>", defaultValue = "merged_timeseries",
-            description = "Relative directory to store timeseries files (default: ${DEFAULT-VALUE}).")
+    @CommandLine.Option(names = {"-s", "--timeseries"}, paramLabel = "<dir>",
+            description = "Relative directory to store timeseries files " +
+                    "(default: <output file name>_timeseries).")
     private String timeseriesDir;
 
     @CommandLine.Option(names = {"-b", "--buckets"}, paramLabel = "<number>",
@@ -91,12 +96,12 @@ public class MergeCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        List<InputFile> inputFiles = helper.getInputFiles(InputFiles.of(files));
+        OutputFile outputFile = OutputFile.of(CityGMLTools.WORKING_DIR.resolve(file));
+        List<InputFile> inputFiles = getInputFiles(outputFile);
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
         }
 
-        OutputFile outputFile = OutputFile.of(CityGMLTools.WORKING_DIR.resolve(file));
         helper.getOrCreateOutputDirectory(outputFile.getFile().getParent());
         log.info("Writing output to file " + outputFile + ".");
 
@@ -109,7 +114,7 @@ public class MergeCommand implements Command {
              MergeProcessor processor = MergeProcessor.of(outputFile)
                      .withTextureDir(textureDir)
                      .withLibraryObjectDir(libraryObjectDir)
-                     .withLibraryObjectDir(pointFileDir)
+                     .withPointFileDir(pointFileDir)
                      .withTimeseriesDir(timeseriesDir)
                      .withIdMode(idMode)
                      .withBuckets(buckets)) {
@@ -119,7 +124,7 @@ public class MergeCommand implements Command {
 
                 try (CityGMLReader reader = helper.createCityGMLReader(in, inputFile, inputEncoding)) {
                     Set<String> topLevelIds = metadata.topLevelIds().getOrDefault(inputFile.toString(), Set.of());
-                    if (!computeExtent) {
+                    if (metadata.cityModel().getBoundedBy() == null) {
                         processor.withCityModelInfo(helper.getFeatureInfo(reader));
                     }
 
@@ -141,6 +146,44 @@ public class MergeCommand implements Command {
         return CommandLine.ExitCode.OK;
     }
 
+    private List<InputFile> getInputFiles(OutputFile outputFile) throws ExecutionException {
+        List<Path> skipped = new ArrayList<>();
+        // the filter is only applied to files found in directories or through glob patterns
+        List<InputFile> candidates = helper.getInputFiles(InputFiles.of(files)
+                .withFilter(path -> {
+                    if (isSameFile(path, outputFile.getFile())) {
+                        log.warn("Skipping input file " + path + " because it is the output file.");
+                        skipped.add(path);
+                        return false;
+                    } else {
+                        return true;
+                    }
+                }));
+
+        Map<Path, InputFile> inputFiles = new LinkedHashMap<>();
+        for (InputFile candidate : candidates) {
+            if (isSameFile(candidate.getFile(), outputFile.getFile())) {
+                throw new ExecutionException("The output file " + outputFile + " must not be used as input file.");
+            } else if (inputFiles.putIfAbsent(candidate.getFile(), candidate) != null) {
+                log.info("Merging input file " + candidate + " only once although it was found multiple times.");
+            }
+        }
+
+        if (inputFiles.isEmpty() && !skipped.isEmpty()) {
+            throw new ExecutionException("The output file " + outputFile + " is the only input file found.");
+        }
+
+        return new ArrayList<>(inputFiles.values());
+    }
+
+    private boolean isSameFile(Path file, Path other) {
+        try {
+            return Files.exists(other) && Files.isSameFile(file, other);
+        } catch (IOException e) {
+            return file.equals(other);
+        }
+    }
+
     private record Metadata(CityGMLVersion version, CityModel cityModel, Map<String, Set<String>> topLevelIds) {
     }
 
@@ -149,83 +192,89 @@ public class MergeCommand implements Command {
         CityGMLVersion outputVersion = version.getVersion();
         Map<String, Set<String>> topLevelIds = new HashMap<>();
 
-        if (!version.isSetVersion() || computeExtent || idMode == MergeProcessor.IdMode.KEEP_TOPLEVEL) {
-            log.debug("Reading metadata from input files.");
-            Set<CityGMLVersion> versions = new HashSet<>();
-            Envelope extent = new Envelope();
-            Set<String> srsNames = new HashSet<>();
+        log.debug("Reading metadata from input files.");
+        Set<CityGMLVersion> versions = new HashSet<>();
+        Envelope extent = new Envelope();
+        Set<String> srsNames = new HashSet<>();
+        boolean allHaveRootExtent = true;
 
-            for (InputFile inputFile : inputFiles) {
-                try (CityGMLReader reader = helper.createSkippingCityGMLReader(in, inputFile, inputEncoding, "Appearance")) {
-                    if (!version.isSetVersion()) {
-                        CityGMLVersion version = helper.getCityGMLVersion(reader);
-                        if (version != null) {
-                            versions.add(version);
-                        }
+        for (InputFile inputFile : inputFiles) {
+            try (CityGMLReader reader = helper.createSkippingCityGMLReader(in, inputFile, inputEncoding, "Appearance")) {
+                if (!version.isSetVersion()) {
+                    CityGMLVersion version = helper.getCityGMLVersion(reader);
+                    if (version != null) {
+                        versions.add(version);
+                    }
+                }
+
+                boolean hasRootExtent = false;
+                FeatureInfo featureInfo = helper.getFeatureInfo(reader);
+                if (featureInfo != null
+                        && featureInfo.getBoundedBy() != null
+                        && featureInfo.getBoundedBy().isSetEnvelope()) {
+                    Envelope envelope = featureInfo.getBoundedBy().getEnvelope();
+                    if (envelope.isValid()) {
+                        extent.include(envelope);
+                        hasRootExtent = true;
                     }
 
-                    boolean foundExtent = false;
-                    if (computeExtent) {
-                        FeatureInfo featureInfo = helper.getFeatureInfo(reader);
-                        if (featureInfo != null
-                                && featureInfo.getBoundedBy() != null
-                                && featureInfo.getBoundedBy().isSetEnvelope()) {
-                            foundExtent = true;
-                            extent.include(featureInfo.getBoundedBy().getEnvelope());
-                            if (featureInfo.getBoundedBy().getEnvelope().getSrsName() != null) {
-                                srsNames.add(featureInfo.getBoundedBy().getEnvelope().getSrsName());
+                    if (envelope.getSrsName() != null) {
+                        srsNames.add(envelope.getSrsName());
+                    } else {
+                        allHaveRootExtent = false;
+                    }
+                }
+
+                allHaveRootExtent &= hasRootExtent;
+                boolean computeFromFeatures = computeExtent && !hasRootExtent;
+
+                if (idMode == MergeProcessor.IdMode.KEEP_TOPLEVEL || computeFromFeatures) {
+                    Set<String> ids = topLevelIds.computeIfAbsent(inputFile.toString(), v -> new HashSet<>());
+                    while (reader.hasNext()) {
+                        AbstractFeature feature = reader.next();
+                        if (computeFromFeatures) {
+                            Envelope envelope = feature.computeEnvelope(EnvelopeOptions.defaults());
+                            extent.include(envelope);
+                            if (envelope.getSrsName() != null) {
+                                srsNames.add(envelope.getSrsName());
                             }
                         }
-                    }
 
-                    if (idMode == MergeProcessor.IdMode.KEEP_TOPLEVEL || (computeExtent && !foundExtent)) {
-                        Set<String> ids = topLevelIds.computeIfAbsent(inputFile.toString(), v -> new HashSet<>());
-                        while (reader.hasNext()) {
-                            AbstractFeature feature = reader.next();
-                            if (computeExtent) {
-                                Envelope envelope = feature.computeEnvelope(EnvelopeOptions.defaults());
-                                extent.include(envelope);
-                                if (envelope.getSrsName() != null) {
-                                    srsNames.add(envelope.getSrsName());
-                                }
-                            }
-
-                            if (idMode == MergeProcessor.IdMode.KEEP_TOPLEVEL && feature.getId() != null) {
-                                ids.add(feature.getId());
-                            }
+                        if (idMode == MergeProcessor.IdMode.KEEP_TOPLEVEL && feature.getId() != null) {
+                            ids.add(feature.getId());
                         }
                     }
-                } catch (CityGMLReadException e) {
-                    throw new ExecutionException("Failed to read file " + inputFile + ".", e);
                 }
+            } catch (CityGMLReadException e) {
+                throw new ExecutionException("Failed to read file " + inputFile + ".", e);
             }
+        }
 
-            if (!version.isSetVersion()) {
-                if (versions.size() == 1) {
-                    outputVersion = versions.iterator().next();
-                    log.debug("Using CityGML " + version + " for the output file.");
-                } else {
-                    String message = versions.isEmpty() ?
-                            "Failed to detect CityGML version from input files." :
-                            "The input files use multiple CityGML versions: " + versions.stream()
-                                                                                .map(CityGMLVersion::toString)
-                                                                                .sorted()
-                                                                                .collect(Collectors.joining(", ")) + ".";
+        if (!version.isSetVersion()) {
+            if (versions.size() == 1) {
+                outputVersion = versions.iterator().next();
+                log.debug("Using CityGML " + outputVersion + " for the output file.");
+            } else {
+                String message = versions.isEmpty() ?
+                        "Failed to detect CityGML version from input files." :
+                        "The input files use multiple CityGML versions: " + versions.stream()
+                                .map(CityGMLVersion::toString)
+                                .sorted()
+                                .collect(Collectors.joining(", ")) + ".";
 
-                    log.warn(message + " Using CityGML " + outputVersion + " for the output file.");
-                }
+                log.warn(message + " Using CityGML " + outputVersion + " for the output file.");
             }
+        }
 
-            if (computeExtent && extent.isValid()) {
-                if (srsNames.size() < 2) {
-                    extent.setSrsDimension(extent.getDimension());
-                    srsNames.stream().findFirst().ifPresent(extent::setSrsName);
-                    cityModel.setBoundedBy(new BoundingShape(extent));
-                } else {
-                    log.error("Failed to compute extent due to multiple CRS names used in the input files: '" +
-                            String.join("', '", srsNames) + "'.");
-                }
+        if (srsNames.size() > 1) {
+            if (computeExtent) {
+                log.warn("Skipping the extent because the input files use multiple CRS names: '" +
+                        String.join("', '", srsNames) + "'.");
             }
+        } else if ((computeExtent || allHaveRootExtent) && extent.isValid()) {
+            extent.setSrsDimension(extent.getDimension());
+            srsNames.stream().findFirst().ifPresent(extent::setSrsName);
+            cityModel.setBoundedBy(new BoundingShape(extent));
         }
 
         return new Metadata(outputVersion, cityModel, topLevelIds);
