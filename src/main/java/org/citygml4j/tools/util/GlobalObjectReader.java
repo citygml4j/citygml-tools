@@ -27,6 +27,7 @@ import java.util.Set;
 public class GlobalObjectReader {
     private final EnumSet<GlobalObjectType> types;
     private boolean withTemplateAppearances;
+    private boolean withGlobalGeometryReferences;
 
     private GlobalObjectReader(EnumSet<GlobalObjectType> types) {
         this.types = types;
@@ -61,12 +62,21 @@ public class GlobalObjectReader {
         return this;
     }
 
+    public GlobalObjectReader withGlobalGeometryReferences(boolean withGlobalGeometryReferences) {
+        this.withGlobalGeometryReferences = withGlobalGeometryReferences;
+        return this;
+    }
+
     public GlobalObjects read(InputFile file, CityGMLContext context) throws ExecutionException {
         try {
             GlobalObjects globalObjects = new GlobalObjects();
             try (CityGMLReader reader = createReader(file, context)) {
                 while (reader.hasNext()) {
                     AbstractFeature feature = reader.next();
+                    if (withGlobalGeometryReferences) {
+                        globalObjects.addGlobalGeometryReferences(feature);
+                    }
+
                     if (feature instanceof Appearance) {
                         if (types.contains(GlobalObjectType.APPEARANCE)) {
                             globalObjects.add((Appearance) feature, reader.getName());
@@ -76,7 +86,7 @@ public class GlobalObjectReader {
                             globalObjects.add((CityObjectGroup) feature, reader.getName());
                         }
                     } else if (types.contains(GlobalObjectType.IMPLICIT_GEOMETRY)) {
-                        GeometryInfo geometryInfo = feature.getGeometryInfo();
+                        GeometryInfo geometryInfo = feature.getGeometryInfo(true);
                         for (int lod : geometryInfo.getLods()) {
                             geometryInfo.getImplicitGeometries(lod).stream()
                                     .filter(ImplicitGeometryProperty::isSetInlineObject)

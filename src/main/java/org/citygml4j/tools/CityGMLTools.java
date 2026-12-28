@@ -125,7 +125,7 @@ public class CityGMLTools implements Command, CommandLine.IVersionProvider {
         }
     }
 
-    private int execute(String[] args) throws Exception {
+    int execute(String[] args) throws Exception {
         Instant start = Instant.now();
         int exitCode = CommandLine.ExitCode.SOFTWARE;
 

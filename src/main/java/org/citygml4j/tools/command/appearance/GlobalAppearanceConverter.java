@@ -116,9 +116,7 @@ public class GlobalAppearanceConverter {
                                 texture.getTextureParameterizations().add(new TextureAssociationProperty(copy));
                                 iterator.remove();
                             } else if (version != CityGMLVersion.v3_0 && reference.getURI() != null) {
-                                targets.computeIfAbsent(
-                                        FeatureHelper.getIdFromReference(reference.getURI()),
-                                        v -> new ArrayList<>()).add(texture);
+                                addTarget(reference.getURI(), texture);
                             }
                         }
                     }
@@ -126,9 +124,7 @@ public class GlobalAppearanceConverter {
                     for (TextureAssociationProperty property : texture.getTextureParameterizations()) {
                         GeometryReference reference = getGeometryReference(property);
                         if (reference != null && reference.getHref() != null) {
-                            targets.computeIfAbsent(
-                                    FeatureHelper.getIdFromReference(reference.getHref()),
-                                    v -> new ArrayList<>()).add(texture);
+                            addTarget(reference.getHref(), texture);
                         }
                     }
 
@@ -139,9 +135,7 @@ public class GlobalAppearanceConverter {
                 public void visit(GeoreferencedTexture texture) {
                     for (GeometryReference reference : texture.getTargets()) {
                         if (reference.getHref() != null) {
-                            targets.computeIfAbsent(
-                                    FeatureHelper.getIdFromReference(reference.getHref()),
-                                    v -> new ArrayList<>()).add(texture);
+                            addTarget(reference.getHref(), texture);
                         }
                     }
 
@@ -152,9 +146,7 @@ public class GlobalAppearanceConverter {
                 public void visit(X3DMaterial material) {
                     for (GeometryReference reference : material.getTargets()) {
                         if (reference.getHref() != null) {
-                            targets.computeIfAbsent(
-                                    FeatureHelper.getIdFromReference(reference.getHref()),
-                                    v -> new ArrayList<>()).add(material);
+                            addTarget(reference.getHref(), material);
                         }
                     }
 
@@ -164,6 +156,15 @@ public class GlobalAppearanceConverter {
 
             DefaultReferenceResolver.newInstance().resolveReferences(appearances);
             appearances.forEach(preprocessor::visit);
+        }
+    }
+
+    private void addTarget(String reference, AbstractSurfaceData surfaceData) {
+        List<AbstractSurfaceData> sources = targets.computeIfAbsent(
+                FeatureHelper.getIdFromReference(reference),
+                v -> new ArrayList<>());
+        if (!sources.contains(surfaceData)) {
+            sources.add(surfaceData);
         }
     }
 

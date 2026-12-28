@@ -16,6 +16,7 @@ import org.xmlobjects.gml.model.base.AbstractProperty;
 import org.xmlobjects.gml.model.feature.FeatureProperty;
 import org.xmlobjects.gml.model.geometry.AbstractGeometry;
 import org.xmlobjects.gml.model.geometry.Envelope;
+import org.xmlobjects.gml.model.geometry.GeometryArrayProperty;
 import org.xmlobjects.gml.model.geometry.GeometryProperty;
 import org.xmlobjects.model.Child;
 
@@ -30,7 +31,7 @@ public class LodFilter {
     private boolean updateExtents;
     private AppearanceRemover globalAppearanceRemover;
     private CityObjectGroupRemover groupRemover;
-    private Map<String, AbstractGeometry> templates;
+    private TemplateAssigner templateAssigner;
 
     public enum Mode {
         KEEP,
@@ -118,8 +119,8 @@ public class LodFilter {
         return this;
     }
 
-    public LodFilter withTemplateGeometries(Map<String, AbstractGeometry> templates) {
-        this.templates = templates;
+    public LodFilter withTemplateAssigner(TemplateAssigner templateAssigner) {
+        this.templateAssigner = templateAssigner;
         return this;
     }
 
@@ -145,6 +146,7 @@ public class LodFilter {
             Set<String> removedFeatureIds = new HashSet<>();
 
             removeGeometries(geometries, featureInfo, featureMode);
+            new ReferencedGeometryKeeper().process(feature);
             remove = removeEmptyFeatures(feature, featureInfo, removedFeatureIds, featureMode);
             removeAppearances(geometries, remove, feature);
             removeFeatureProperties(removedFeatureIds, remove, feature);
@@ -154,12 +156,20 @@ public class LodFilter {
             }
         }
 
+        if (!remove && templateAssigner != null) {
+            templateAssigner.assign(feature);
+        }
+
         return !remove;
     }
 
     public void postprocess() {
         postprocessGroups();
         if (globalAppearanceRemover != null) {
+            if (templateAssigner != null) {
+                templateAssigner.getUnassignedTemplates().forEach(globalAppearanceRemover::removeTarget);
+            }
+
             globalAppearanceRemover.postprocess();
         }
     }
@@ -219,9 +229,18 @@ public class LodFilter {
             localAppearanceRemover.postprocess();
 
             if (globalAppearanceRemover != null) {
-                geometries.forEach(globalAppearanceRemover::removeTarget);
+                geometries.stream()
+                        .filter(property -> !isTemplate(property))
+                        .forEach(globalAppearanceRemover::removeTarget);
             }
         }
+    }
+
+    private boolean isTemplate(AbstractProperty<?> property) {
+        return templateAssigner != null
+                && property.getObject() instanceof ImplicitGeometry implicitGeometry
+                && implicitGeometry.getRelativeGeometry() != null
+                && templateAssigner.isTemplate(implicitGeometry.getRelativeGeometry().getObject());
     }
 
     private void removeFeatureProperties(Set<String> removedIds, boolean remove, AbstractFeature root) {
@@ -279,29 +298,23 @@ public class LodFilter {
     }
 
     private class ExtentUpdater extends ObjectWalker {
-        private boolean preprocess;
-
         public void updateExtent(AbstractFeature feature) {
-            if (templates != null && !templates.isEmpty()) {
-                preprocess = true;
-                feature.accept(this);
+            if (templateAssigner != null) {
+                templateAssigner.resolveReferences(feature);
             }
 
-            preprocess = false;
             feature.accept(this);
         }
 
         @Override
         public void visit(AbstractFeature feature) {
-            if (!preprocess) {
-                if (feature.getBoundedBy() != null && feature.getBoundedBy().isSetEnvelope()) {
-                    Envelope envelope = feature.computeEnvelope();
-                    if (!envelope.isEmpty()) {
-                        feature.getBoundedBy().getEnvelope().setLowerCorner(envelope.getLowerCorner());
-                        feature.getBoundedBy().getEnvelope().setUpperCorner(envelope.getUpperCorner());
-                    } else {
-                        feature.setBoundedBy(null);
-                    }
+            if (feature.getBoundedBy() != null && feature.getBoundedBy().isSetEnvelope()) {
+                Envelope envelope = feature.computeEnvelope();
+                if (!envelope.isEmpty()) {
+                    feature.getBoundedBy().getEnvelope().setLowerCorner(envelope.getLowerCorner());
+                    feature.getBoundedBy().getEnvelope().setUpperCorner(envelope.getUpperCorner());
+                } else {
+                    feature.setBoundedBy(null);
                 }
             }
 
@@ -310,12 +323,52 @@ public class LodFilter {
 
         @Override
         public void visit(ImplicitGeometry implicitGeometry) {
-            if (preprocess) {
-                GeometryProperty<?> property = implicitGeometry.getRelativeGeometry();
-                if (property.getObject() == null && property.getHref() != null) {
-                    property.setReferencedObjectIfValid(templates.get(
-                            FeatureHelper.getIdFromReference(property.getHref())));
+        }
+    }
+
+    private static class ReferencedGeometryKeeper extends ObjectWalker {
+        private final Set<AbstractGeometry> remaining = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Deque<GeometryProperty<?>> references = new ArrayDeque<>();
+
+        void process(AbstractFeature feature) {
+            feature.accept(this);
+            while (!references.isEmpty()) {
+                GeometryProperty<?> property = references.remove();
+                AbstractGeometry geometry = property.getObject();
+                if (!remaining.contains(geometry)) {
+                    Child owner = geometry.getParent();
+                    if (owner instanceof GeometryProperty<?> source) {
+                        source.setReferencedObjectIfValid(geometry);
+                    } else if (owner instanceof GeometryArrayProperty<?> source) {
+                        source.getObjects().remove(geometry);
+                    }
+
+                    property.setInlineObjectIfValid(geometry);
+                    property.setHref(null);
+                    geometry.accept(this);
                 }
+            }
+        }
+
+        @Override
+        public void visit(AbstractGeometry geometry) {
+            remaining.add(geometry);
+            super.visit(geometry);
+        }
+
+        @Override
+        public void visit(GeometryProperty<?> property) {
+            if (property.isSetReferencedObject()) {
+                references.add(property);
+            } else {
+                super.visit(property);
+            }
+        }
+
+        @Override
+        public void visit(FeatureProperty<?> property) {
+            if (property.isSetInlineObject()) {
+                super.visit(property);
             }
         }
     }

@@ -20,6 +20,7 @@ import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.AbstractSpace;
 import org.citygml4j.core.model.core.AbstractSpaceBoundaryProperty;
 import org.citygml4j.core.model.core.AbstractThematicSurface;
+import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.model.deprecated.bridge.*;
 import org.citygml4j.core.model.deprecated.building.DeprecatedPropertiesOfAbstractBuilding;
 import org.citygml4j.core.model.deprecated.building.DeprecatedPropertiesOfBuildingFurniture;
@@ -63,6 +64,7 @@ import org.xmlobjects.gml.model.geometry.aggregates.*;
 import org.xmlobjects.gml.model.geometry.complexes.CompositeSurface;
 import org.xmlobjects.gml.model.geometry.primitives.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class DeprecatedPropertiesProcessor {
@@ -143,10 +145,9 @@ public class DeprecatedPropertiesProcessor {
     public boolean process(AbstractFeature feature) {
         if (useLod4AsLod3) {
             GeometryInfo geometryInfo = feature.getGeometryInfo(true);
-            if (geometryInfo.hasGeometries(4) || geometryInfo.hasImplicitGeometries(4)) {
-                if (geometryInfo.hasGeometries(3) || geometryInfo.hasImplicitGeometries(3)) {
-                    lodFilter.withLods(3).filter(feature);
-                }
+            if ((geometryInfo.hasGeometries(3) || geometryInfo.hasImplicitGeometries(3))
+                    && hasSupportedLod4Geometries(geometryInfo)) {
+                lodFilter.withLods(3).filter(feature);
             }
         }
 
@@ -156,6 +157,62 @@ public class DeprecatedPropertiesProcessor {
 
     public void postprocess() {
         lodFilter.postprocess();
+    }
+
+    private boolean hasSupportedLod4Geometries(GeometryInfo geometryInfo) {
+        return geometryInfo.getGeometries(4).stream()
+                .anyMatch(this::isSupportedLod4Geometry)
+                || geometryInfo.getImplicitGeometries(4).stream()
+                .anyMatch(property -> !(property.getParent(AbstractFeature.class) instanceof AbstractFillingSurface));
+    }
+
+    private boolean isSupportedLod4Geometry(GeometryProperty<?> property) {
+        if (property.getClass() != GeometryProperty.class && !(property instanceof MultiSolidProperty)) {
+            return true;
+        }
+
+        AbstractGeometry geometry = property.getObject();
+        return geometry instanceof AbstractSolid
+                || geometry instanceof MultiSurface
+                || geometry instanceof MultiCurve
+                || geometry instanceof AbstractCurve
+                || (geometry != null && !getSurfaces(geometry).isEmpty());
+    }
+
+    private static List<AbstractSurface> getSurfaces(AbstractGeometry geometry) {
+        if (geometry instanceof AbstractSurface surface) {
+            return List.of(surface);
+        }
+
+        List<AbstractSurface> surfaces = new ArrayList<>();
+        geometry.accept(new ObjectWalker() {
+            @Override
+            public void visit(AbstractSurface surface) {
+                surfaces.add(surface);
+            }
+
+            @Override
+            public void visit(OrientableSurface orientableSurface) {
+                visit((AbstractSurface) orientableSurface);
+            }
+
+            @Override
+            public void visit(CompositeSurface compositeSurface) {
+                visit((AbstractSurface) compositeSurface);
+            }
+
+            @Override
+            public void visit(Shell shell) {
+                visit((AbstractSurface) shell);
+            }
+
+            @Override
+            public void visit(Surface surface) {
+                visit((AbstractSurface) surface);
+            }
+        });
+
+        return surfaces;
     }
 
     private class DeprecatedPropertiesWalker extends ObjectWalker {
@@ -169,6 +226,7 @@ public class DeprecatedPropertiesProcessor {
 
                 if (mapLod1MultiSurfaces && properties.getLod1MultiSurface() != null) {
                     processLod1MultiSurface(properties.getLod1MultiSurface(), bridge);
+                    properties.setLod1MultiSurface(null);
                 }
 
                 if (useLod4AsLod3) {
@@ -206,10 +264,12 @@ public class DeprecatedPropertiesProcessor {
                     RoofSurface roofSurface = new RoofSurface();
                     roofSurface.setLod0MultiSurface(properties.getLod0RoofEdge());
                     building.addBoundary(new AbstractSpaceBoundaryProperty(roofSurface));
+                    properties.setLod0RoofEdge(null);
                 }
 
                 if (mapLod1MultiSurfaces && properties.getLod1MultiSurface() != null) {
                     processLod1MultiSurface(properties.getLod1MultiSurface(), building);
+                    properties.setLod1MultiSurface(null);
                 }
 
                 if (useLod4AsLod3) {
@@ -278,6 +338,7 @@ public class DeprecatedPropertiesProcessor {
 
                 if (mapLod1MultiSurfaces && properties.getLod1MultiSurface() != null) {
                     processLod1MultiSurface(properties.getLod1MultiSurface(), transportationSpace);
+                    properties.setLod1MultiSurface(null);
                 }
 
                 if (useLod4AsLod3 && properties.getLod4MultiSurface() != null) {
@@ -296,6 +357,7 @@ public class DeprecatedPropertiesProcessor {
 
                 if (mapLod1MultiSurfaces && properties.getLod1MultiSurface() != null) {
                     processLod1MultiSurface(properties.getLod1MultiSurface(), tunnel);
+                    properties.setLod1MultiSurface(null);
                 }
 
                 if (useLod4AsLod3) {
@@ -329,21 +391,23 @@ public class DeprecatedPropertiesProcessor {
             if (bridgeConstructiveElement.hasDeprecatedProperties()) {
                 DeprecatedPropertiesOfBridgeConstructiveElement properties = bridgeConstructiveElement.getDeprecatedProperties();
 
-                if (mapLod1MultiSurfaces && properties.getLod1Geometry() != null) {
-                    processLod1Geometry(properties.getLod1Geometry(), bridgeConstructiveElement);
+                if (mapLod1MultiSurfaces
+                        && properties.getLod1Geometry() != null
+                        && processLod1Geometry(properties.getLod1Geometry(), bridgeConstructiveElement)) {
+                    properties.setLod1Geometry(null);
                 }
 
                 if (properties.getLod2Geometry() != null) {
-                    processGeometry(properties.getLod2Geometry(), bridgeConstructiveElement, 2, false);
+                    processGeometry(properties.getLod2Geometry(), bridgeConstructiveElement, 2);
                 }
 
                 if (properties.getLod3Geometry() != null) {
-                    processGeometry(properties.getLod3Geometry(), bridgeConstructiveElement, 3, false);
+                    processGeometry(properties.getLod3Geometry(), bridgeConstructiveElement, 3);
                 }
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), bridgeConstructiveElement);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), bridgeConstructiveElement)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -368,8 +432,8 @@ public class DeprecatedPropertiesProcessor {
                 DeprecatedPropertiesOfBridgeFurniture properties = bridgeFurniture.getDeprecatedProperties();
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), bridgeFurniture);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), bridgeFurniture)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -389,16 +453,16 @@ public class DeprecatedPropertiesProcessor {
                 DeprecatedPropertiesOfBridgeInstallation properties = bridgeInstallation.getDeprecatedProperties();
 
                 if (properties.getLod2Geometry() != null) {
-                    processGeometry(properties.getLod2Geometry(), bridgeInstallation, 2, false);
+                    processGeometry(properties.getLod2Geometry(), bridgeInstallation, 2);
                 }
 
                 if (properties.getLod3Geometry() != null) {
-                    processGeometry(properties.getLod3Geometry(), bridgeInstallation, 3, false);
+                    processGeometry(properties.getLod3Geometry(), bridgeInstallation, 3);
                 }
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), bridgeInstallation);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), bridgeInstallation)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -439,8 +503,8 @@ public class DeprecatedPropertiesProcessor {
                 DeprecatedPropertiesOfBuildingFurniture properties = buildingFurniture.getDeprecatedProperties();
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), buildingFurniture);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), buildingFurniture)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -460,16 +524,16 @@ public class DeprecatedPropertiesProcessor {
                 DeprecatedPropertiesOfBuildingInstallation properties = buildingInstallation.getDeprecatedProperties();
 
                 if (properties.getLod2Geometry() != null) {
-                    processGeometry(properties.getLod2Geometry(), buildingInstallation, 2, false);
+                    processGeometry(properties.getLod2Geometry(), buildingInstallation, 2);
                 }
 
                 if (properties.getLod3Geometry() != null) {
-                    processGeometry(properties.getLod3Geometry(), buildingInstallation, 3, false);
+                    processGeometry(properties.getLod3Geometry(), buildingInstallation, 3);
                 }
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), buildingInstallation);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), buildingInstallation)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -509,21 +573,23 @@ public class DeprecatedPropertiesProcessor {
             if (cityFurniture.hasDeprecatedProperties()) {
                 DeprecatedPropertiesOfCityFurniture properties = cityFurniture.getDeprecatedProperties();
 
-                if (mapLod1MultiSurfaces && properties.getLod1Geometry() != null) {
-                    processLod1Geometry(properties.getLod1Geometry(), cityFurniture);
+                if (mapLod1MultiSurfaces
+                        && properties.getLod1Geometry() != null
+                        && processLod1Geometry(properties.getLod1Geometry(), cityFurniture)) {
+                    properties.setLod1Geometry(null);
                 }
 
                 if (properties.getLod2Geometry() != null) {
-                    processGeometry(properties.getLod2Geometry(), cityFurniture, 2, false);
+                    processGeometry(properties.getLod2Geometry(), cityFurniture, 2);
                 }
 
                 if (properties.getLod3Geometry() != null) {
-                    processGeometry(properties.getLod3Geometry(), cityFurniture, 3, false);
+                    processGeometry(properties.getLod3Geometry(), cityFurniture, 3);
                 }
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), cityFurniture);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), cityFurniture)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -548,24 +614,26 @@ public class DeprecatedPropertiesProcessor {
                 DeprecatedPropertiesOfGenericOccupiedSpace properties = genericOccupiedSpace.getDeprecatedProperties();
 
                 if (properties.getLod0Geometry() != null) {
-                    processGeometry(properties.getLod0Geometry(), genericOccupiedSpace, 0, false);
+                    processGeometry(properties.getLod0Geometry(), genericOccupiedSpace, 0);
                 }
 
-                if (mapLod1MultiSurfaces && properties.getLod1Geometry() != null) {
-                    processLod1Geometry(properties.getLod1Geometry(), genericOccupiedSpace);
+                if (mapLod1MultiSurfaces
+                        && properties.getLod1Geometry() != null
+                        && processLod1Geometry(properties.getLod1Geometry(), genericOccupiedSpace)) {
+                    properties.setLod1Geometry(null);
                 }
 
                 if (properties.getLod2Geometry() != null) {
-                    processGeometry(properties.getLod2Geometry(), genericOccupiedSpace, 2, false);
+                    processGeometry(properties.getLod2Geometry(), genericOccupiedSpace, 2);
                 }
 
                 if (properties.getLod3Geometry() != null) {
-                    processGeometry(properties.getLod3Geometry(), genericOccupiedSpace, 3, false);
+                    processGeometry(properties.getLod3Geometry(), genericOccupiedSpace, 3);
                 }
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), genericOccupiedSpace);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), genericOccupiedSpace)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -613,17 +681,18 @@ public class DeprecatedPropertiesProcessor {
                 if (mapLod1MultiSurfaces) {
                     if (properties.getLod1MultiSurface() != null) {
                         processLod1MultiSurface(properties.getLod1MultiSurface(), plantCover);
+                        properties.setLod1MultiSurface(null);
                     } else if (properties.getLod1MultiSolid() != null) {
                         processLod1Geometry(properties.getLod1MultiSolid(), plantCover);
                     }
                 }
 
                 if (properties.getLod2MultiSolid() != null) {
-                    processGeometry(properties.getLod2MultiSolid(), plantCover, 2, false);
+                    processGeometry(properties.getLod2MultiSolid(), plantCover, 2);
                 }
 
                 if (properties.getLod3MultiSolid() != null) {
-                    processGeometry(properties.getLod3MultiSolid(), plantCover, 3, false);
+                    processGeometry(properties.getLod3MultiSolid(), plantCover, 3);
                 }
 
                 if (useLod4AsLod3) {
@@ -636,11 +705,10 @@ public class DeprecatedPropertiesProcessor {
                         MultiSolidProperty property = properties.getLod4MultiSolid();
                         if (property.getObject() != null && property.getObject().getSolidMember().size() == 1) {
                             plantCover.setLod3Solid(property.getObject().getSolidMember().get(0));
-                        } else {
-                            processLod4Geometry(property, plantCover);
+                            properties.setLod4MultiSolid(null);
+                        } else if (processLod4Geometry(property, plantCover)) {
+                            properties.setLod4MultiSolid(null);
                         }
-
-                        properties.setLod4MultiSolid(null);
                     }
                 }
             }
@@ -671,21 +739,23 @@ public class DeprecatedPropertiesProcessor {
             if (solitaryVegetationObject.hasDeprecatedProperties()) {
                 DeprecatedPropertiesOfSolitaryVegetationObject properties = solitaryVegetationObject.getDeprecatedProperties();
 
-                if (mapLod1MultiSurfaces && properties.getLod1Geometry() != null) {
-                    processLod1Geometry(properties.getLod1Geometry(), solitaryVegetationObject);
+                if (mapLod1MultiSurfaces
+                        && properties.getLod1Geometry() != null
+                        && processLod1Geometry(properties.getLod1Geometry(), solitaryVegetationObject)) {
+                    properties.setLod1Geometry(null);
                 }
 
                 if (properties.getLod2Geometry() != null) {
-                    processGeometry(properties.getLod2Geometry(), solitaryVegetationObject, 2, false);
+                    processGeometry(properties.getLod2Geometry(), solitaryVegetationObject, 2);
                 }
 
                 if (properties.getLod3Geometry() != null) {
-                    processGeometry(properties.getLod3Geometry(), solitaryVegetationObject, 3, false);
+                    processGeometry(properties.getLod3Geometry(), solitaryVegetationObject, 3);
                 }
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), solitaryVegetationObject);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), solitaryVegetationObject)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -705,8 +775,8 @@ public class DeprecatedPropertiesProcessor {
                 DeprecatedPropertiesOfTunnelFurniture properties = tunnelFurniture.getDeprecatedProperties();
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), tunnelFurniture);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), tunnelFurniture)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -726,16 +796,16 @@ public class DeprecatedPropertiesProcessor {
                 DeprecatedPropertiesOfTunnelInstallation properties = tunnelInstallation.getDeprecatedProperties();
 
                 if (properties.getLod2Geometry() != null) {
-                    processGeometry(properties.getLod2Geometry(), tunnelInstallation, 2, false);
+                    processGeometry(properties.getLod2Geometry(), tunnelInstallation, 2);
                 }
 
                 if (properties.getLod3Geometry() != null) {
-                    processGeometry(properties.getLod3Geometry(), tunnelInstallation, 3, false);
+                    processGeometry(properties.getLod3Geometry(), tunnelInstallation, 3);
                 }
 
                 if (useLod4AsLod3) {
-                    if (properties.getLod4Geometry() != null) {
-                        processLod4Geometry(properties.getLod4Geometry(), tunnelInstallation);
+                    if (properties.getLod4Geometry() != null
+                            && processLod4Geometry(properties.getLod4Geometry(), tunnelInstallation)) {
                         properties.setLod4Geometry(null);
                     }
 
@@ -756,6 +826,7 @@ public class DeprecatedPropertiesProcessor {
 
                 if (mapLod1MultiSurfaces && properties.getLod1MultiSurface() != null) {
                     processLod1MultiSurface(properties.getLod1MultiSurface(), waterBody);
+                    properties.setLod1MultiSurface(null);
                 }
 
                 if (useLod4AsLod3 && properties.getLod4Solid() != null) {
@@ -767,36 +838,60 @@ public class DeprecatedPropertiesProcessor {
             super.visit(waterBody);
         }
 
+        @Override
+        public void visit(ImplicitGeometry implicitGeometry) {
+        }
+
+        @Override
+        public void visit(GeometryProperty<?> property) {
+        }
+
         private void processLod1MultiSurface(MultiSurfaceProperty property, AbstractSpace object) {
             GenericThematicSurface thematicSurface = new GenericThematicSurface();
             thematicSurface.setLod1MultiSurface(property);
             object.addBoundary(new AbstractSpaceBoundaryProperty(thematicSurface));
         }
 
-        private void processLod1Geometry(GeometryProperty<?> property, AbstractSpace object) {
+        private boolean processLod1Geometry(GeometryProperty<?> property, AbstractSpace object) {
             if (property.getObject() instanceof MultiSurface) {
                 processLod1MultiSurface(new MultiSurfaceProperty((MultiSurface) property.getObject()), object);
+                return true;
             } else if (property.getObject() instanceof AbstractSurface) {
                 MultiSurface multiSurface = new MultiSurface();
                 multiSurface.getSurfaceMember().add(new SurfaceProperty((AbstractSurface) property.getObject()));
                 processLod1MultiSurface(new MultiSurfaceProperty(multiSurface), object);
+                return true;
             }
+
+            return false;
         }
 
-        private void processLod4Geometry(GeometryProperty<?> property, AbstractSpace object) {
+        private boolean processLod4Geometry(GeometryProperty<?> property, AbstractSpace object) {
+            if (!isSupportedLod4Geometry(property)) {
+                log.warn(FeatureHelper.getObjectSignature(object) + ": " +
+                        "Skipping unsupported LoD4 geometry representation.");
+                return false;
+            }
+
             if (property.getObject() instanceof AbstractSolid) {
                 object.setLod3Solid(copy(property, new SolidProperty(), GeometryProperty.class));
             } else if (property.getObject() instanceof MultiSurface) {
                 object.setLod3MultiSurface(copy(property, new MultiSurfaceProperty(), GeometryProperty.class));
             } else if (property.getObject() instanceof MultiCurve) {
                 object.setLod3MultiCurve(copy(property, new MultiCurveProperty(), GeometryProperty.class));
+            } else if (property.getObject() instanceof AbstractCurve) {
+                MultiCurve multiCurve = new MultiCurve();
+                multiCurve.getCurveMember().add(copy(property, new CurveProperty(), GeometryProperty.class));
+                object.setLod3MultiCurve(new MultiCurveProperty(multiCurve));
             } else {
-                processGeometry(property, object, 3, true);
+                processGeometry(property, object, 3);
             }
+
+            return true;
         }
 
-        private void processGeometry(GeometryProperty<?> property, AbstractSpace object, int lod, boolean force) {
-            if (property.getObject() != null && (force || object.getMultiSurface(lod) == null)) {
+        private void processGeometry(GeometryProperty<?> property, AbstractSpace object, int lod) {
+            if (property.getObject() != null && object.getMultiSurface(lod) == null) {
                 MultiSurface multiSurface = toMultiSurface(property.getObject());
                 if (multiSurface != null) {
                     object.setMultiSurface(lod, new MultiSurfaceProperty(multiSurface));
@@ -807,41 +902,11 @@ public class DeprecatedPropertiesProcessor {
         private MultiSurface toMultiSurface(AbstractGeometry geometry) {
             if (geometry instanceof MultiSurface) {
                 return (MultiSurface) geometry;
-            } else if (geometry instanceof AbstractSurface) {
-                MultiSurface multiSurface = new MultiSurface();
-                multiSurface.getSurfaceMember().add(new SurfaceProperty((AbstractSurface) geometry));
-                return multiSurface;
-            } else {
-                MultiSurface multiSurface = new MultiSurface();
-                geometry.accept(new ObjectWalker() {
-                    @Override
-                    public void visit(AbstractSurface surface) {
-                        multiSurface.getSurfaceMember().add(new SurfaceProperty(surface));
-                    }
-
-                    @Override
-                    public void visit(OrientableSurface orientableSurface) {
-                        visit((AbstractSurface) orientableSurface);
-                    }
-
-                    @Override
-                    public void visit(CompositeSurface compositeSurface) {
-                        visit((AbstractSurface) compositeSurface);
-                    }
-
-                    @Override
-                    public void visit(Shell shell) {
-                        visit((AbstractSurface) shell);
-                    }
-
-                    @Override
-                    public void visit(Surface surface) {
-                        visit((AbstractSurface) surface);
-                    }
-                });
-
-                return multiSurface.isSetSurfaceMember() ? multiSurface : null;
             }
+
+            MultiSurface multiSurface = new MultiSurface();
+            getSurfaces(geometry).forEach(surface -> multiSurface.getSurfaceMember().add(new SurfaceProperty(surface)));
+            return multiSurface.isSetSurfaceMember() ? multiSurface : null;
         }
 
         public <S extends T, D extends T, T> D copy(S src, D dest, Class<T> template) {

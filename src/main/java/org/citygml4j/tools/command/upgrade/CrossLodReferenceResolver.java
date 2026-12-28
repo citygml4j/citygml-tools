@@ -7,6 +7,7 @@ package org.citygml4j.tools.command.upgrade;
 
 import org.citygml4j.core.model.common.GeometryInfo;
 import org.citygml4j.core.model.core.AbstractFeature;
+import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.util.AppearanceHelper;
 import org.xmlobjects.copy.CopySession;
@@ -119,12 +120,19 @@ public class CrossLodReferenceResolver {
         }
 
         @Override
+        public void visit(ImplicitGeometry implicitGeometry) {
+        }
+
+        @Override
         public void visit(GeometryProperty<?> property) {
             if (property.isSetReferencedObject() && property.getHref() != null) {
                 Integer lod = getLod(property);
-                Integer targetLod = getLod(property.getObject().getParent(GeometryProperty.class));
+                if (lod == null) {
+                    return;
+                }
 
-                if (lod != null && targetLod != null && !lod.equals(targetLod)) {
+                Integer targetLod = getLod(property.getObject().getParent(GeometryProperty.class));
+                if (targetLod != null && !lod.equals(targetLod)) {
                     if (mode == Mode.RESOLVE
                             || (mode == Mode.REMOVE_LOD4_REFERENCES && targetLod == 4)) {
                         references.computeIfAbsent(lod, k -> new LinkedHashMap<>())
@@ -132,9 +140,10 @@ public class CrossLodReferenceResolver {
                                 .add(property);
                     }
                 }
+            } else {
+                // do not follow references, otherwise nested properties would be collected more than once
+                super.visit(property);
             }
-
-            super.visit(property);
         }
 
         private Integer getLod(GeometryProperty<?> property) {

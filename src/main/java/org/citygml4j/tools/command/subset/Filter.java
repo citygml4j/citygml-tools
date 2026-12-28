@@ -12,27 +12,24 @@ import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.util.AppearanceRemover;
 import org.citygml4j.tools.util.CityObjectGroupRemover;
-import org.citygml4j.tools.util.FeatureHelper;
 import org.citygml4j.tools.util.GlobalObjects;
+import org.citygml4j.tools.util.TemplateAssigner;
 import org.citygml4j.xml.CityGMLContext;
 import org.citygml4j.xml.module.citygml.CityGMLModules;
 import org.citygml4j.xml.module.citygml.CityObjectGroupModule;
 import org.citygml4j.xml.reader.FeatureInfo;
 import org.xmlobjects.gml.model.geometry.AbstractGeometry;
-import org.xmlobjects.gml.model.geometry.GeometryProperty;
 
 import javax.xml.namespace.QName;
 import java.util.*;
 
 public class Filter {
     private final SkippedFeatureProcessor skippedFeatureProcessor = new SkippedFeatureProcessor();
-    private final TemplatesProcessor templatesProcessor = new TemplatesProcessor();
     private final Map<String, Integer> counter = new TreeMap<>();
-    private final String TEMPLATE_ASSIGNED = "templateAssigned";
 
     private AppearanceRemover appearanceRemover;
     private CityObjectGroupRemover groupRemover;
-    private Map<String, AbstractGeometry> templates;
+    private TemplateAssigner templateAssigner;
     private Set<QName> typeNames;
     private Set<String> ids;
     private BoundingBoxFilter boundingBoxFilter;
@@ -65,7 +62,7 @@ public class Filter {
         if (globalObjects != null) {
             appearanceRemover = AppearanceRemover.of(globalObjects.getAppearances());
             groupRemover = CityObjectGroupRemover.of(globalObjects.getCityObjectGroups());
-            templates = globalObjects.getTemplateGeometries();
+            templateAssigner = TemplateAssigner.of(globalObjects);
         }
 
         return this;
@@ -131,8 +128,8 @@ public class Filter {
         }
 
         if (keep && boundingBoxFilter != null) {
-            if (templates != null && !templates.isEmpty()) {
-                templatesProcessor.preprocess(feature);
+            if (templateAssigner != null) {
+                templateAssigner.resolveReferences(feature);
             }
 
             keep = boundingBoxFilter.filter(feature);
@@ -158,7 +155,10 @@ public class Filter {
         }
 
         if (keep) {
-            templatesProcessor.postprocess(feature);
+            if (templateAssigner != null) {
+                templateAssigner.assign(feature);
+            }
+
             counter.merge(prefix + ":" + name.getLocalPart(), 1, Integer::sum);
         } else {
             feature.accept(skippedFeatureProcessor);
@@ -199,12 +199,8 @@ public class Filter {
     }
 
     private void postprocessImplicitGeometries() {
-        if (templates != null && !templates.isEmpty()) {
-            for (AbstractGeometry template : templates.values()) {
-                if (!template.getLocalProperties().contains(TEMPLATE_ASSIGNED)) {
-                    template.accept(skippedFeatureProcessor);
-                }
-            }
+        if (templateAssigner != null) {
+            templateAssigner.getUnassignedTemplates().forEach(template -> template.accept(skippedFeatureProcessor));
         }
     }
 
@@ -238,50 +234,6 @@ public class Filter {
 
         @Override
         public void visit(ImplicitGeometry implicitGeometry) {
-        }
-    }
-
-    private class TemplatesProcessor extends ObjectWalker {
-        private boolean preprocess;
-
-        public void preprocess(AbstractFeature feature) {
-            preprocess = true;
-            feature.accept(this);
-        }
-
-        public void postprocess(AbstractFeature feature) {
-            preprocess = false;
-            feature.accept(this);
-        }
-
-        @Override
-        public void visit(ImplicitGeometry implicitGeometry) {
-            GeometryProperty<?> property = implicitGeometry.getRelativeGeometry();
-            if (property != null) {
-                if (preprocess) {
-                    if (property.getObject() == null && property.getHref() != null) {
-                        property.setReferencedObjectIfValid(templates.get(
-                                FeatureHelper.getIdFromReference(property.getHref())));
-                    }
-                } else {
-                    if (property.isSetInlineObject() && property.getObject().getId() != null) {
-                        AbstractGeometry template = templates.get(property.getObject().getId());
-                        if (template.getLocalProperties().contains(TEMPLATE_ASSIGNED)) {
-                            property.setInlineObject(null);
-                            property.setHref("#" + template.getId());
-                        } else {
-                            template.getLocalProperties().set(TEMPLATE_ASSIGNED, true);
-                        }
-                    } else if (property.getHref() != null) {
-                        AbstractGeometry template = templates.get(FeatureHelper.getIdFromReference(property.getHref()));
-                        if (!template.getLocalProperties().contains(TEMPLATE_ASSIGNED)) {
-                            property.setInlineObjectIfValid(template);
-                            property.setHref(null);
-                            template.getLocalProperties().set(TEMPLATE_ASSIGNED, true);
-                        }
-                    }
-                }
-            }
         }
     }
 }

@@ -10,6 +10,7 @@ import org.citygml4j.core.model.core.AbstractAppearanceProperty;
 import org.citygml4j.core.model.core.AbstractCityObject;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.util.AppearanceHelper;
+import org.citygml4j.tools.util.FeatureHelper;
 import org.xmlobjects.copy.*;
 import org.xmlobjects.gml.model.GMLObject;
 import org.xmlobjects.gml.model.base.AbstractAssociation;
@@ -17,9 +18,12 @@ import org.xmlobjects.gml.model.geometry.AbstractGeometry;
 import org.xmlobjects.gml.model.geometry.GeometryProperty;
 import org.xmlobjects.gml.model.geometry.aggregates.MultiSurface;
 import org.xmlobjects.gml.model.geometry.primitives.AbstractSurface;
+import org.xmlobjects.gml.model.geometry.primitives.LinearRing;
 import org.xmlobjects.gml.util.id.DefaultIdCreator;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class GeometryCopier {
     private static final String ID = "id";
@@ -126,6 +130,7 @@ public class GeometryCopier {
                     if (!session.hasClone(property)) {
                         ParameterizedTexture texture = getOrCreateSurfaceData(property, ParameterizedTexture.class);
                         TextureAssociationProperty clone = copier.deepCopy(property, session);
+                        updateReferences(clone, property, geometry);
                         texture.getTextureParameterizations().add(clone);
                     }
                 }
@@ -137,6 +142,7 @@ public class GeometryCopier {
                     if (!session.hasClone(reference)) {
                         GeoreferencedTexture texture = getOrCreateSurfaceData(reference, GeoreferencedTexture.class);
                         GeometryReference clone = copier.deepCopy(reference, session);
+                        updateReference(clone, geometry);
                         texture.getTargets().add(clone);
                     }
                 }
@@ -148,10 +154,64 @@ public class GeometryCopier {
                     if (!session.hasClone(reference)) {
                         X3DMaterial material = getOrCreateSurfaceData(reference, X3DMaterial.class);
                         GeometryReference clone = copier.deepCopy(reference, session);
+                        updateReference(clone, geometry);
                         material.getTargets().add(clone);
                     }
                 }
             }
+        }
+
+        private void updateReference(GeometryReference reference, AbstractGeometry geometry) {
+            // the targets of global appearances are not resolved and thus not mapped when being cloned
+            if (reference != null && !reference.isSetReferencedObject()) {
+                reference.setReferencedObjectIfValid(geometry);
+                reference.setHref("#" + geometry.getId());
+            }
+        }
+
+        private void updateReferences(TextureAssociationProperty clone, TextureAssociationProperty source, AbstractGeometry geometry) {
+            if (clone.getObject() == null) {
+                return;
+            }
+
+            updateReference(clone.getObject().getTarget(), geometry);
+            if (clone.getObject().getTextureParameterization() != null
+                    && clone.getObject().getTextureParameterization().getObject() instanceof TexCoordList target
+                    && source.getObject().getTextureParameterization().getObject() instanceof TexCoordList texCoordList) {
+                Map<String, LinearRing> rings = null;
+                for (int i = 0; i < target.getTextureCoordinates().size(); i++) {
+                    RingReference reference = target.getTextureCoordinates().get(i).getRing();
+                    RingReference sourceReference = texCoordList.getTextureCoordinates().get(i).getRing();
+                    if (reference != null
+                            && !reference.isSetReferencedObject()
+                            && sourceReference.getHref() != null) {
+                        if (rings == null) {
+                            rings = getRingsBySourceId(geometry);
+                        }
+
+                        LinearRing ring = rings.get(FeatureHelper.getIdFromReference(sourceReference.getHref()));
+                        if (ring != null) {
+                            reference.setReferencedObjectIfValid(ring);
+                            reference.setHref("#" + ring.getId());
+                        }
+                    }
+                }
+            }
+        }
+
+        private Map<String, LinearRing> getRingsBySourceId(AbstractGeometry geometry) {
+            Map<String, LinearRing> rings = new HashMap<>();
+            geometry.accept(new ObjectWalker() {
+                @Override
+                public void visit(LinearRing ring) {
+                    String id = ring.getLocalProperties().get(ID, String.class);
+                    if (id != null) {
+                        rings.put(id, ring);
+                    }
+                }
+            });
+
+            return rings;
         }
 
         private <T extends AbstractSurfaceData> T getOrCreateSurfaceData(AbstractAssociation<?> association, Class<T> type) {

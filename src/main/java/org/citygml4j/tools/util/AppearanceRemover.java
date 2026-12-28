@@ -56,7 +56,7 @@ public class AppearanceRemover {
     }
 
     public void removeTarget(AbstractInlineOrByReferenceProperty<?> property) {
-        if (helper.hasAppearances()) {
+        if (helper.hasAppearances() && property.isSetInlineObject()) {
             targetProcessor.visit(property);
         }
     }
