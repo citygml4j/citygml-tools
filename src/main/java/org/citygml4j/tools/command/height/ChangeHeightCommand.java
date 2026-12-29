@@ -5,7 +5,6 @@
 
 package org.citygml4j.tools.command.height;
 
-import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.command.Command;
@@ -18,11 +17,11 @@ import org.citygml4j.tools.option.InputOptions;
 import org.citygml4j.tools.option.OverwriteInputOptions;
 import org.citygml4j.tools.util.CommandHelper;
 import org.citygml4j.tools.util.ExternalResourceCopier;
-import org.citygml4j.tools.util.GlobalObjectReader;
 import org.citygml4j.xml.reader.ChunkOptions;
 import org.citygml4j.xml.reader.CityGMLInputFactory;
 import org.citygml4j.xml.reader.CityGMLReadException;
 import org.citygml4j.xml.reader.CityGMLReader;
+import org.citygml4j.xml.reader.FeatureInfo;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
@@ -79,18 +78,20 @@ public class ChangeHeightCommand implements Command {
 
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
 
-            HeightChanger heightChanger = HeightChanger.of(offset).withMode(mode);
-
-            log.debug("Reading implicit geometries from input file.");
-            heightChanger.withTemplateGeometries(GlobalObjectReader.onlyImplicitGeometries()
-                    .read(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext())
-                    .getTemplateGeometries());
+            HeightChanger heightChanger = HeightChanger.of(offset, mode);
 
             try (CityGMLReader reader = helper.createCityGMLReader(in, inputFile, inputOptions);
                  ExternalResourceCopier resourceCopier = ExternalResourceCopier.of(inputFile, outputFile)) {
                 if (!version.isSetVersion()) {
                     helper.setCityGMLVersion(reader, out);
                 }
+
+                if (mode == HeightChanger.Mode.ABSOLUTE) {
+                    log.debug("Reading implicit geometries and height extents from input file.");
+                }
+
+                FeatureInfo cityModelInfo = helper.getFeatureInfo(reader);
+                heightChanger.prepare(cityModelInfo, inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
 
                 if (outputFile.isTemporary()) {
                     log.debug("Writing temporary output file " + outputFile + ".");
@@ -99,14 +100,11 @@ public class ChangeHeightCommand implements Command {
                 }
 
                 try (CityGMLChunkWriter writer = helper.createCityGMLChunkWriter(out, outputFile, outputOptions)
-                        .withCityModelInfo(helper.getFeatureInfo(reader))) {
+                        .withCityModelInfo(cityModelInfo)) {
                     log.debug("Reading city objects and changing their height values.");
                     while (reader.hasNext()) {
                         AbstractFeature feature = reader.next();
-                        if (!(feature instanceof Appearance)) {
-                            heightChanger.changeHeight(feature);
-                        }
-
+                        heightChanger.changeHeight(feature);
                         resourceCopier.process(feature);
                         writer.writeMember(feature);
                     }
@@ -116,6 +114,8 @@ public class ChangeHeightCommand implements Command {
             } catch (CityGMLWriteException e) {
                 throw new ExecutionException("Failed to write file " + outputFile + ".", e);
             }
+
+            heightChanger.reportUnchangedContent();
 
             if (outputFile.isTemporary()) {
                 helper.replaceInputFile(inputFile, outputFile);

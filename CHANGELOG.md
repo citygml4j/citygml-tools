@@ -34,6 +34,8 @@
 - Fixed the `reproject` command writing wrong coordinates, heights, extents or CRS names in some cases, and ignoring the
   `--force-lon-lat`, `--swap-axis-order` and `--lenient-transform` options. It now also warns about content that cannot be
   transformed.
+- Fixed the `change-height` command failing on city objects without geometry, not changing all heights and extents, adding
+  heights to 2D geometries, and losing the CRS. It now also warns about content that cannot be changed.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 

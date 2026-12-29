@@ -5,9 +5,13 @@
 
 package org.citygml4j.tools.util;
 
+import org.citygml4j.core.model.cityobjectgroup.CityObjectGroup;
+import org.citygml4j.core.model.cityobjectgroup.RoleProperty;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.xmlobjects.gml.model.base.AbstractGML;
 import org.xmlobjects.gml.util.id.DefaultIdCreator;
+
+import java.util.List;
 
 public class FeatureHelper {
 
@@ -22,6 +26,16 @@ public class FeatureHelper {
     public static String getIdFromReference(String reference) {
         int index = reference.lastIndexOf("#");
         return index != -1 ? reference.substring(index + 1) : reference;
+    }
+
+    public static List<String> getGroupMemberIds(CityObjectGroup group) {
+        return group.getGroupMembers().stream()
+                .map(RoleProperty::getObject)
+                .filter(role -> role != null
+                        && role.getGroupMember() != null
+                        && role.getGroupMember().getHref() != null)
+                .map(role -> getIdFromReference(role.getGroupMember().getHref()))
+                .toList();
     }
 
     public static String createId() {

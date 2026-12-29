@@ -140,7 +140,7 @@ public class GlobalObjectReader {
 
                 return in.createFilteredCityGMLReader(reader, name -> localNames.contains(name.getLocalPart())
                         && CityGMLModules.isCityGMLNamespace(name.getNamespaceURI()));
-            } else if (types.size() == 1 && types.contains(GlobalObjectType.IMPLICIT_GEOMETRY)) {
+            } else if (!types.contains(GlobalObjectType.APPEARANCE)) {
                 return in.createFilteredCityGMLReader(reader, name -> !"Appearance".equals(name.getLocalPart())
                         || !CityGMLModules.isCityGMLNamespace(name.getNamespaceURI()));
             }

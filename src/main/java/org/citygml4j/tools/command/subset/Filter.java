@@ -7,7 +7,6 @@ package org.citygml4j.tools.command.subset;
 
 import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.cityobjectgroup.CityObjectGroup;
-import org.citygml4j.core.model.cityobjectgroup.RoleProperty;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.visitor.ObjectWalker;
@@ -259,13 +258,7 @@ public class Filter {
     }
 
     private boolean hasKeptMember(CityObjectGroup group) {
-        return group.getGroupMembers().stream()
-                .map(RoleProperty::getObject)
-                .filter(role -> role != null
-                        && role.getGroupMember() != null
-                        && role.getGroupMember().getHref() != null)
-                .map(role -> FeatureHelper.getIdFromReference(role.getGroupMember().getHref()))
-                .anyMatch(keptMembers::contains);
+        return FeatureHelper.getGroupMemberIds(group).stream().anyMatch(keptMembers::contains);
     }
 
     private void removeGroup(CityObjectGroup group) {
