@@ -27,6 +27,12 @@ public class GeometryReferenceCollector extends ObjectWalker {
         return collector;
     }
 
+    public static GeometryReferenceCollector of(AbstractGeometry geometry) {
+        GeometryReferenceCollector collector = new GeometryReferenceCollector();
+        geometry.accept(collector);
+        return collector;
+    }
+
     public Set<String> getGeometryIds() {
         return geometryIds;
     }

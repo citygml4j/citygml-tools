@@ -27,6 +27,7 @@ import org.citygml4j.xml.writer.CityGMLWriteException;
 import picocli.CommandLine;
 
 import java.util.List;
+import java.util.Set;
 
 @CommandLine.Command(name = "to-local-apps",
         description = "Convert global appearances into local ones.")
@@ -80,11 +81,13 @@ public class ToLocalAppsCommand implements Command {
                                 GlobalObjectType.IMPLICIT_GEOMETRY)
                         .read(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
                 List<Appearance> appearances = globalObjects.getAppearances();
-                if (appearances.isEmpty()) {
+                if (!appearances.isEmpty()) {
+                    log.debug("Found " + appearances.size() + " global appearance(s).");
+                } else if (outputFile.isTemporary() && !version.isSetVersion()) {
                     log.info("The file does not contain global appearances. No action required.");
                     continue;
                 } else {
-                    log.debug("Found " + appearances.size() + " global appearance(s).");
+                    log.info("The file does not contain global appearances.");
                 }
 
                 if (outputFile.isTemporary()) {
@@ -107,18 +110,14 @@ public class ToLocalAppsCommand implements Command {
                         writer.writeMember(feature);
                     }
 
-                    if (converter.hasGlobalAppearances()) {
-                        List<Appearance> remaining = converter.getGlobalAppearances();
-                        log.info(remaining.size() + " global appearance(s) could not be converted due to " +
-                                "implicit geometries.");
-                        for (Appearance appearance : remaining) {
-                            resourceCopier.process(appearance);
-                            writer.writeMember(appearance);
-                        }
-                    } else {
-                        log.info("Successfully converted all global appearances.");
+                    converter.postprocess();
+                    List<Appearance> remaining = converter.getGlobalAppearances();
+                    for (Appearance appearance : remaining) {
+                        resourceCopier.process(appearance);
+                        writer.writeMember(appearance);
                     }
 
+                    report(appearances, remaining, converter);
                     if (!converter.getCounter().isEmpty()) {
                         converter.getCounter().forEach((key, value) ->
                                 log.debug("Created local " + key + " elements: " + value));
@@ -136,5 +135,28 @@ public class ToLocalAppsCommand implements Command {
         }
 
         return CommandLine.ExitCode.OK;
+    }
+
+    private void report(List<Appearance> appearances, List<Appearance> remaining, GlobalAppearanceConverter converter) {
+        Set<String> missingTargets = converter.getMissingTargets();
+        if (!missingTargets.isEmpty()) {
+            log.warn("Dropped the targets of global appearances to " + missingTargets.size() +
+                    " geometry object(s) that do not exist in the input file.");
+            missingTargets.forEach(id -> log.debug("Missing target geometry: '" + id + "'."));
+        }
+
+        Set<String> unresolvedReferences = converter.getUnresolvedReferences();
+        if (!unresolvedReferences.isEmpty()) {
+            log.warn("Dropped " + unresolvedReferences.size() + " reference(s) of global appearances " +
+                    "to objects that are not part of a global appearance.");
+            unresolvedReferences.forEach(reference -> log.debug("Dropped reference: '" + reference + "'."));
+        }
+
+        if (!remaining.isEmpty()) {
+            log.info(remaining.size() + " global appearance(s) could not be fully converted due to " +
+                    "implicit geometries or surface data without targets.");
+        } else if (!appearances.isEmpty() && missingTargets.isEmpty() && unresolvedReferences.isEmpty()) {
+            log.info("Successfully converted all global appearances.");
+        }
     }
 }
