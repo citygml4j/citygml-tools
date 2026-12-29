@@ -16,7 +16,6 @@ import java.util.ArrayDeque;
 import java.util.Queue;
 import java.util.function.Consumer;
 
-// ensures that templates without an ID get the same ID each time the input file is read
 class TemplateIdAssigner {
     private final Queue<String> ids = new ArrayDeque<>();
 

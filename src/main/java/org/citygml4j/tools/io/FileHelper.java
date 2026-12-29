@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 public class FileHelper {
-    // at least two characters to distinguish URL schemes from Windows drive letters
     private static final Pattern URL_PATTERN = Pattern.compile("\\s*[a-zA-Z][a-zA-Z0-9+.-]+:");
 
     public static String appendFileNameSuffix(Path file, String suffix) {

@@ -42,7 +42,6 @@ import java.util.*;
 @CommandLine.Command(name = "to-cityjson",
         description = "Convert CityGML files into CityJSON format.")
 public class ToCityJSONCommand implements Command {
-    // larger values may exceed the range of integer coordinates
     private static final int MAX_VERTEX_PRECISION = 11;
 
     @CommandLine.Mixin
@@ -211,7 +210,6 @@ public class ToCityJSONCommand implements Command {
     }
 
     private Map<InputFile, OutputFile> getFiles() throws ExecutionException {
-        // the filter is only applied to files found in directories or through glob patterns
         Set<Path> found = new HashSet<>();
         List<InputFile> inputFiles = helper.getInputFiles(InputFiles.of(inputOptions.getFile())
                 .withFilter(path -> {

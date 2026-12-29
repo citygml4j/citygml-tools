@@ -162,7 +162,6 @@ public class GeometryCopier {
         }
 
         private void updateReference(GeometryReference reference, AbstractGeometry geometry) {
-            // the targets of global appearances are not resolved and thus not mapped when being cloned
             if (reference != null && !reference.isSetReferencedObject()) {
                 reference.setReferencedObjectIfValid(geometry);
                 reference.setHref("#" + geometry.getId());

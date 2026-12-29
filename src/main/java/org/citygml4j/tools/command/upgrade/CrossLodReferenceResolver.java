@@ -141,7 +141,6 @@ public class CrossLodReferenceResolver {
                     }
                 }
             } else {
-                // do not follow references, otherwise nested properties would be collected more than once
                 super.visit(property);
             }
         }

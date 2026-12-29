@@ -79,7 +79,6 @@ class DroppedGeometryTracker {
     }
 
     private boolean hasLod(AbstractCityObject cityObject, int lod) {
-        // the geometries of boundary surfaces are written as part of the space
         if (cityObject instanceof AbstractSpaceBoundary
                 && cityObject.getParent(AbstractFeature.class) instanceof AbstractCityObject) {
             return false;

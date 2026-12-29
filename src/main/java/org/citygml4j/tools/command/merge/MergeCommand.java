@@ -148,7 +148,6 @@ public class MergeCommand implements Command {
 
     private List<InputFile> getInputFiles(OutputFile outputFile) throws ExecutionException {
         List<Path> skipped = new ArrayList<>();
-        // the filter is only applied to files found in directories or through glob patterns
         List<InputFile> candidates = helper.getInputFiles(InputFiles.of(files)
                 .withFilter(path -> {
                     if (isSameFile(path, outputFile.getFile())) {
