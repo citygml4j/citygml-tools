@@ -5,6 +5,7 @@
 
 package org.citygml4j.tools.command.appearance;
 
+import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.command.Command;
@@ -104,17 +105,25 @@ public class RemoveAppsCommand implements Command {
 
                     while (reader.hasNext()) {
                         AbstractFeature feature = reader.next();
-                        if (remover.filter(feature)) {
+                        if (feature instanceof Appearance appearance) {
+                            remover.addGlobalAppearance(appearance);
+                        } else {
+                            remover.filter(feature);
                             resourceCopier.process(feature);
                             writer.writeMember(feature);
                         }
                     }
 
+                    for (Appearance appearance : remover.filterGlobalAppearances()) {
+                        resourceCopier.process(appearance);
+                        writer.writeMember(appearance);
+                    }
+
                     if (!remover.getCounter().isEmpty()) {
                         remover.getCounter().forEach((key, value) ->
-                                log.debug("Removed " + key + " elements: " + value));
+                                log.info("Removed " + key + " elements: " + value));
                     } else {
-                        log.debug("No appearance elements removed based on input parameters.");
+                        log.info("No appearances found that match the input parameters.");
                     }
                 }
             } catch (CityGMLReadException e) {

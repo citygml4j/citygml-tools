@@ -38,6 +38,7 @@
   heights to 2D geometries, and losing the CRS. It now also warns about content that cannot be changed.
 - Fixed the `to-local-apps` command assigning appearances to the wrong objects, losing or duplicating appearances, and
   not writing files without global appearances. It now also warns about appearances that cannot be converted.
+- Fixed the `remove-apps` command losing surface data shared between appearances and leaving broken references.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 
