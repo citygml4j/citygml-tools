@@ -78,10 +78,10 @@ public class CityJSONOutputOptions implements Option {
         if (jsonLines) {
             if (!version.isGreaterThanOrEqual(CityJSONVersion.v1_1)) {
                 throw new CommandLine.ParameterException(commandLine,
-                        "Error: --write-cityjson-features can only be used with CityJSON > 1.0");
+                        "Error: --json-lines can only be used with CityJSON > 1.0");
             } else if (prettyPrint) {
                 throw new CommandLine.ParameterException(commandLine,
-                        "Error: --write-cityjson-features and --pretty-print are mutually exclusive (specify only one)");
+                        "Error: --json-lines and --pretty-print are mutually exclusive (specify only one)");
             }
         }
 

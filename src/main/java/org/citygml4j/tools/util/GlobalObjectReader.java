@@ -23,11 +23,13 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 
 public class GlobalObjectReader {
     private final EnumSet<GlobalObjectType> types;
     private boolean withTemplateAppearances;
     private boolean withGlobalGeometryReferences;
+    private Consumer<AbstractFeature> featureProcessor;
 
     private GlobalObjectReader(EnumSet<GlobalObjectType> types) {
         this.types = types;
@@ -67,12 +69,21 @@ public class GlobalObjectReader {
         return this;
     }
 
+    public GlobalObjectReader withFeatureProcessor(Consumer<AbstractFeature> featureProcessor) {
+        this.featureProcessor = featureProcessor;
+        return this;
+    }
+
     public GlobalObjects read(InputFile file, String encoding, CityGMLContext context) throws ExecutionException {
         try {
             GlobalObjects globalObjects = new GlobalObjects();
             try (CityGMLReader reader = createReader(file, encoding, context)) {
                 while (reader.hasNext()) {
                     AbstractFeature feature = reader.next();
+                    if (featureProcessor != null) {
+                        featureProcessor.accept(feature);
+                    }
+
                     if (withGlobalGeometryReferences) {
                         globalObjects.addGlobalGeometryReferences(feature);
                     }

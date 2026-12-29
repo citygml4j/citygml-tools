@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Added `--height-precision` option to the `to-cityjson` command.
+
 ### Changed
 - **Breaking:** Java 21 is now the minimum required version for running citygml-tools.
 - **Breaking:** The `merge` command now names the default resource directories after the output file, for example
@@ -18,6 +21,8 @@
 - Fixed the `merge` command losing the CRS, overwriting input and resource files, breaking external references, and
   ignoring the `--library-objects` and `--point-files` options.
 - Fixed several issues of the `subset` command with the `--overwrite`, `--bbox`, `--limit` and `--duplicate-mode` options.
+- Fixed the `to-cityjson` command losing templates and the CRS, ignoring the `--epsg` and `--compute-extent` options in
+  some cases, and overwriting input and output files. It now also warns about geometries that cannot be converted.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 
