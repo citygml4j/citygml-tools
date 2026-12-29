@@ -3,34 +3,33 @@
  * Copyright Claus Nagel <claus.nagel@gmail.com>
  */
 
-package org.citygml4j.tools.command.cityjson;
+package org.citygml4j.tools.util;
 
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.tools.io.InputFiles;
 import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.logging.Logger;
-import org.citygml4j.tools.util.CommandHelper;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
-class FileMapper {
+public class FileMapper {
     private final Logger log = Logger.getInstance();
     private final CommandHelper helper;
 
-    FileMapper(CommandHelper helper) {
+    public FileMapper(CommandHelper helper) {
         this.helper = helper;
     }
 
     @FunctionalInterface
-    interface OutputFileProvider {
+    public interface OutputFileProvider {
         OutputFile getOutputFile(InputFile inputFile) throws ExecutionException;
     }
 
-    Map<InputFile, OutputFile> getFiles(InputFiles builder, OutputFileProvider provider) throws ExecutionException {
+    public Map<InputFile, OutputFile> getFiles(InputFiles builder, OutputFileProvider provider) throws ExecutionException {
         Set<Path> found = new HashSet<>();
         List<InputFile> inputFiles = helper.getInputFiles(builder
                 .withFilter(path -> {
@@ -61,6 +60,11 @@ class FileMapper {
             throw new ExecutionException("All input files found are also output files.");
         }
 
+        checkOutputFiles(files);
+        return files;
+    }
+
+    public void checkOutputFiles(Map<InputFile, OutputFile> files) throws ExecutionException {
         Map<Path, InputFile> sources = new HashMap<>();
         for (Map.Entry<InputFile, OutputFile> entry : files.entrySet()) {
             InputFile other = sources.putIfAbsent(getRealPath(entry.getValue().getFile()), entry.getKey());
@@ -69,8 +73,6 @@ class FileMapper {
                         " must not use the same output file " + entry.getValue() + ".");
             }
         }
-
-        return files;
     }
 
     private Path getRealPath(Path file) {

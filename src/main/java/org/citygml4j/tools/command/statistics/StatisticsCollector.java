@@ -17,6 +17,7 @@ import org.citygml4j.tools.util.GlobalObjectReader;
 import org.citygml4j.tools.util.GlobalObjects;
 import org.citygml4j.xml.CityGMLContext;
 import org.citygml4j.xml.module.Module;
+import org.citygml4j.xml.module.citygml.AppearanceModule;
 import org.citygml4j.xml.module.citygml.CityGMLModules;
 import org.citygml4j.xml.module.citygml.CoreModule;
 import org.xmlobjects.gml.model.base.AbstractReference;
@@ -39,8 +40,10 @@ public class StatisticsCollector {
     private final StatisticsWalker statisticsWalker = new StatisticsWalker();
     private final Deque<FeatureInfo> featureInfos = new ArrayDeque<>();
     private final Deque<SrsInfo> srsInfos = new ArrayDeque<>();
+    private final Set<String> geometryIds = new HashSet<>();
     private final Matcher lodMatcher = CityGMLPatterns.LOD_FROM_PROPERTY_NAME.matcher("");
     private final String DEFAULT_SRS_NAME = "unknown";
+    private final String APPEARANCE_PREFIX = "app";
 
     private boolean computeEnvelope;
     private boolean onlyTopLevelFeatures;
@@ -99,11 +102,11 @@ public class StatisticsCollector {
         }
 
         statistics.addModule(prefix, element.getNamespaceURI());
+        featureInfos.push(new FeatureInfo(prefix + ":" + element.getLocalPart(), depth));
         if (isTopLevel || !onlyTopLevelFeatures) {
             addObject(element, prefix, statistics::addFeature);
 
             if (generateObjectHierarchy) {
-                featureInfos.push(new FeatureInfo(prefix + ":" + element.getLocalPart(), depth));
                 List<String> hierarchy = new ArrayList<>();
                 featureInfos.descendingIterator()
                         .forEachRemaining(featureInfo -> hierarchy.add(featureInfo.name()));
@@ -118,10 +121,21 @@ public class StatisticsCollector {
                 statistics.setHasGlobalAppearances(true);
             }
 
-            String prefix = getPrefix(element.getNamespaceURI(), "app");
-            addObjectAndModule(element, prefix, statistics::addAppearance);
-            statistics.addTheme(appearance.getTheme());
-            appearance.accept(statisticsWalker.withAppearancePrefix(prefix));
+            statistics.addModule(APPEARANCE_PREFIX, element.getNamespaceURI());
+            appearance.accept(statisticsWalker);
+        }
+    }
+
+    public void collectGlobalAppearances() {
+        if (globalAppearances != null) {
+            GlobalAppearanceResolver resolver = new GlobalAppearanceResolver();
+            for (Appearance globalAppearance : globalAppearances) {
+                Appearance appearance = resolver.resolve(globalAppearance);
+                if (appearance != null) {
+                    QName name = globalAppearance.getLocalProperties().get(GlobalObjects.NAME, QName.class);
+                    collect(name, appearance, true);
+                }
+            }
         }
     }
 
@@ -132,10 +146,6 @@ public class StatisticsCollector {
 
             if (computeEnvelope) {
                 statistics.getExtent(getSrsName(geometry)).include(geometry.computeEnvelope());
-            }
-
-            if (globalAppearances != null) {
-                processGlobalAppearances(geometry);
             }
 
             geometry.accept(statisticsWalker);
@@ -159,9 +169,6 @@ public class StatisticsCollector {
                     AbstractGeometry template = templates.get(FeatureHelper.getIdFromReference(property.getHref()));
                     if (template != null) {
                         property.setReferencedObjectIfValid(template);
-                        if (globalAppearances != null) {
-                            processGlobalAppearances(template);
-                        }
                     }
                 }
 
@@ -173,14 +180,18 @@ public class StatisticsCollector {
                 statistics.getExtent(srsName).include(implicitGeometry.computeEnvelope());
             }
 
+            if (implicitGeometry.isSetAppearances()) {
+                statistics.addModule(APPEARANCE_PREFIX, AppearanceModule.v3_0.getNamespaceURI());
+            }
+
             statistics.setHasImplicitGeometries(true);
             implicitGeometry.accept(statisticsWalker);
         }
     }
 
     public void collect(AbstractGenericAttribute<?> genericAttribute) {
-        if (genericAttribute != null) {
-            statistics.addGenericAttribute(genericAttribute.getName(), genericAttribute.getClass().getSimpleName());
+        if (genericAttribute != null && !featureInfos.isEmpty()) {
+            statistics.addGenericAttribute(featureInfos.peek().name(), genericAttribute);
         }
     }
 
@@ -200,8 +211,7 @@ public class StatisticsCollector {
     }
 
     public void updateDepth(int depth) {
-        if (generateObjectHierarchy
-                && !featureInfos.isEmpty()
+        if (!featureInfos.isEmpty()
                 && featureInfos.peek().depth() == depth + 1) {
             featureInfos.pop();
         }
@@ -257,17 +267,6 @@ public class StatisticsCollector {
                 .getTemplateGeometries();
     }
 
-    private void processGlobalAppearances(AbstractGeometry geometry) {
-        GlobalAppearanceResolver resolver = GlobalAppearanceResolver.of(geometry);
-        for (Appearance globalAppearance : globalAppearances) {
-            Appearance appearance = resolver.resolve(globalAppearance);
-            if (appearance != null) {
-                QName name = globalAppearance.getLocalProperties().get(GlobalObjects.NAME, QName.class);
-                collect(name, appearance, true);
-            }
-        }
-    }
-
     private record FeatureInfo(String name, int depth) {
     }
 
@@ -275,22 +274,26 @@ public class StatisticsCollector {
     }
 
     private class StatisticsWalker extends ObjectWalker {
-        private String appearancePrefix;
-
-        public StatisticsWalker withAppearancePrefix(String appearancePrefix) {
-            this.appearancePrefix = appearancePrefix;
-            return this;
-        }
-
         @Override
         public void visit(AbstractGeometry geometry) {
             statistics.addReferenceSystem(geometry.getSrsName());
+            if (globalAppearances != null && geometry.getId() != null) {
+                geometryIds.add(geometry.getId());
+            }
+
             super.visit(geometry);
         }
 
         @Override
+        public void visit(Appearance appearance) {
+            statistics.addAppearance(APPEARANCE_PREFIX + ":" + appearance.getClass().getSimpleName());
+            statistics.addTheme(appearance.getTheme());
+            super.visit(appearance);
+        }
+
+        @Override
         public void visit(AbstractSurfaceData surfaceData) {
-            statistics.addAppearance(appearancePrefix + ":" + surfaceData.getClass().getSimpleName());
+            statistics.addAppearance(APPEARANCE_PREFIX + ":" + surfaceData.getClass().getSimpleName());
         }
 
         @Override
@@ -306,43 +309,29 @@ public class StatisticsCollector {
         }
     }
 
-    private static class GlobalAppearanceResolver extends ObjectWalker {
-        private final Set<String> targets = new HashSet<>();
+    private class GlobalAppearanceResolver extends ObjectWalker {
         private final Set<AbstractSurfaceData> surfaceData = Collections.newSetFromMap(new IdentityHashMap<>());
 
-        public static GlobalAppearanceResolver of(AbstractGeometry geometry) {
-            GlobalAppearanceResolver resolver = new GlobalAppearanceResolver();
-            geometry.accept(resolver);
-            return resolver;
-        }
-
         public Appearance resolve(Appearance globalAppearance) {
+            surfaceData.clear();
             globalAppearance.accept(this);
-            if (!surfaceData.isEmpty()) {
-                Appearance appearance = new Appearance();
-                appearance.setTheme(globalAppearance.getTheme());
-                surfaceData.stream()
-                        .map(AbstractSurfaceDataProperty::new)
-                        .forEach(appearance.getSurfaceData()::add);
-
-                surfaceData.clear();
-                return appearance;
-            } else {
+            if (surfaceData.isEmpty()) {
                 return null;
             }
-        }
 
-        @Override
-        public void visit(AbstractGeometry geometry) {
-            if (geometry.getId() != null) {
-                targets.add(geometry.getId());
-                targets.add("#" + geometry.getId());
-            }
+            Appearance appearance = new Appearance();
+            appearance.setTheme(globalAppearance.getTheme());
+            surfaceData.stream()
+                    .map(AbstractSurfaceDataProperty::new)
+                    .forEach(appearance.getSurfaceData()::add);
+
+            return appearance;
         }
 
         @Override
         public void visit(AbstractReference<?> reference) {
-            if (reference.getHref() != null && targets.contains(reference.getHref())) {
+            if (reference.getHref() != null
+                    && geometryIds.contains(FeatureHelper.getIdFromReference(reference.getHref()))) {
                 AbstractSurfaceData surfaceData = reference.getParent(AbstractSurfaceData.class);
                 if (surfaceData != null) {
                     this.surfaceData.add(surfaceData);

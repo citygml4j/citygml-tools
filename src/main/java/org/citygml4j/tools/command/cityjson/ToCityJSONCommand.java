@@ -26,6 +26,7 @@ import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.option.CityJSONOutputOptions;
 import org.citygml4j.tools.option.InputOptions;
 import org.citygml4j.tools.util.CommandHelper;
+import org.citygml4j.tools.util.FileMapper;
 import org.citygml4j.tools.util.ExternalResourceCopier;
 import org.citygml4j.tools.util.GlobalObjectReader;
 import org.citygml4j.tools.util.GlobalObjects;

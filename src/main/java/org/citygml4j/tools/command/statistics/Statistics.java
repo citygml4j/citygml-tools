@@ -6,6 +6,9 @@
 package org.citygml4j.tools.command.statistics;
 
 import org.citygml4j.core.model.CityGMLVersion;
+import org.citygml4j.core.model.core.AbstractGenericAttribute;
+import org.citygml4j.core.model.core.AbstractGenericAttributeProperty;
+import org.citygml4j.core.model.generics.GenericAttributeSet;
 import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.xml.module.citygml.CityGMLModules;
 import org.xmlobjects.gml.model.geometry.Envelope;
@@ -47,7 +50,7 @@ public class Statistics {
     private boolean hasNullTheme;
     private final Map<ModuleType, Map<String, String>> modules = new EnumMap<>(ModuleType.class);
     private final Map<ObjectType, Map<String, Integer>> objects = new EnumMap<>(ObjectType.class);
-    private final Map<String, String> genericAttributes = new TreeMap<>();
+    private final Map<String, Map<String, GenericAttribute>> genericAttributes = new TreeMap<>();
     private final Map<String, FeatureHierarchy> hierarchies = new TreeMap<>();
 
     private Statistics(InputFile file) {
@@ -168,9 +171,24 @@ public class Statistics {
         return objects.containsKey(type);
     }
 
-    public void addGenericAttribute(String name, String type) {
-        if (name != null) {
-            genericAttributes.put(name, type);
+    public void addGenericAttribute(String featureName, AbstractGenericAttribute<?> genericAttribute) {
+        if (genericAttribute.getName() != null) {
+            addGenericAttribute(genericAttribute,
+                    genericAttributes.computeIfAbsent(featureName, v -> new TreeMap<>()));
+        }
+    }
+
+    private void addGenericAttribute(AbstractGenericAttribute<?> genericAttribute, Map<String, GenericAttribute> target) {
+        if (genericAttribute.getName() != null) {
+            GenericAttribute attribute = target.computeIfAbsent(genericAttribute.getName(), v -> new GenericAttribute());
+            attribute.getTypes().add(genericAttribute.getClass().getSimpleName());
+            if (genericAttribute instanceof GenericAttributeSet attributeSet) {
+                for (AbstractGenericAttributeProperty property : attributeSet.getValue()) {
+                    if (property.getObject() != null) {
+                        addGenericAttribute(property.getObject(), attribute.getMembers());
+                    }
+                }
+            }
         }
     }
 
@@ -211,8 +229,17 @@ public class Statistics {
             entry.getValue().forEach((name, count) -> addObject(entry.getKey(), name, count));
         }
 
-        other.genericAttributes.forEach(this::addGenericAttribute);
+        other.genericAttributes.forEach((name, attributes) -> mergeGenericAttributes(attributes,
+                genericAttributes.computeIfAbsent(name, v -> new TreeMap<>())));
         other.hierarchies.forEach((name, hierarchy) -> mergeHierarchies(name, hierarchy, hierarchies));
+    }
+
+    private void mergeGenericAttributes(Map<String, GenericAttribute> attributes, Map<String, GenericAttribute> target) {
+        attributes.forEach((name, attribute) -> {
+            GenericAttribute targetAttribute = target.computeIfAbsent(name, v -> new GenericAttribute());
+            targetAttribute.getTypes().addAll(attribute.getTypes());
+            mergeGenericAttributes(attribute.getMembers(), targetAttribute.getMembers());
+        });
     }
 
     private void mergeHierarchies(String name, FeatureHierarchy hierarchy, Map<String, FeatureHierarchy> hierarchies) {
@@ -323,7 +350,8 @@ public class Statistics {
 
         if (!genericAttributes.isEmpty()) {
             ObjectNode genericAttributes = statistics.putObject("genericAttributes");
-            this.genericAttributes.forEach(genericAttributes::put);
+            this.genericAttributes.forEach((name, attributes) ->
+                    addGenericAttributes(attributes, genericAttributes.putObject(name)));
         }
 
         if (!hierarchies.isEmpty()) {
@@ -339,6 +367,17 @@ public class Statistics {
             ArrayNode target = node.putArray(propertyName);
             extent.toCoordinateList3D().forEach(target::add);
         }
+    }
+
+    private void addGenericAttributes(Map<String, GenericAttribute> attributes, ObjectNode target) {
+        attributes.forEach((name, attribute) -> {
+            ObjectNode node = target.putObject(name);
+            ArrayNode types = node.putArray("types");
+            attribute.getTypes().forEach(types::add);
+            if (!attribute.getMembers().isEmpty()) {
+                addGenericAttributes(attribute.getMembers(), node.putObject("members"));
+            }
+        });
     }
 
     private void addHierarchies(Map<String, FeatureHierarchy> hierarchies, ArrayNode target) {
@@ -446,8 +485,10 @@ public class Statistics {
         if (statistics.path("genericAttributes").isObject()) {
             ObjectNode attributes = (ObjectNode) statistics.get("genericAttributes");
             printer.accept("=== Generic attributes ===========");
-            attributes.propertyStream().forEach(field -> printer.accept("\"" + (field.getKey()) + "\" (" +
-                    field.getValue().asString() + ")"));
+            attributes.propertyStream().forEach(field -> {
+                printer.accept(field.getKey());
+                printGenericAttributes(field.getValue(), 1, printer);
+            });
         }
 
         if (statistics.path("hierarchies").isArray()) {
@@ -459,12 +500,34 @@ public class Statistics {
         printer.accept("==================================");
     }
 
+    private void printGenericAttributes(JsonNode attributes, int level, Consumer<String> printer) {
+        attributes.properties().forEach(field -> {
+            List<String> types = new ArrayList<>();
+            field.getValue().path("types").forEach(type -> types.add(type.asString()));
+            printer.accept("    ".repeat(level) + "\"" + field.getKey() + "\" (" + String.join(", ", types) + ")");
+            printGenericAttributes(field.getValue().path("members"), level + 1, printer);
+        });
+    }
+
     private void printHierarchies(JsonNode hierarchy, int level, Consumer<String> printer) {
         if (hierarchy.properties().iterator().hasNext()) {
             String indent = level > 0 ? "    ".repeat(level) : "";
             Map.Entry<String, JsonNode> object = hierarchy.properties().iterator().next();
             printer.accept(indent + "|-- " + object.getKey() + " (" + object.getValue() + ")");
             hierarchy.path("children").forEach(child -> printHierarchies(child, level + 1, printer));
+        }
+    }
+
+    private static class GenericAttribute {
+        private final Set<String> types = new TreeSet<>();
+        private final Map<String, GenericAttribute> members = new TreeMap<>();
+
+        public Set<String> getTypes() {
+            return types;
+        }
+
+        public Map<String, GenericAttribute> getMembers() {
+            return members;
         }
     }
 

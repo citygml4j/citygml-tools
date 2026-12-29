@@ -13,10 +13,12 @@ import org.citygml4j.tools.command.Command;
 import org.citygml4j.tools.command.subset.IdOptions;
 import org.citygml4j.tools.io.FileHelper;
 import org.citygml4j.tools.io.InputFile;
+import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.logging.LogLevel;
 import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.option.InputOptions;
 import org.citygml4j.tools.util.CommandHelper;
+import org.citygml4j.tools.util.FileMapper;
 import org.citygml4j.tools.util.GlobalObjectReader;
 import org.citygml4j.xml.reader.ChunkOptions;
 import org.citygml4j.xml.schema.CityGMLSchemaHandler;
@@ -87,6 +89,11 @@ public class StatsCommand implements Command {
             return CommandLine.ExitCode.OK;
         }
 
+        Map<InputFile, OutputFile> reportFiles = getReportFiles(inputFiles);
+        if (summaryFile != null) {
+            helper.getOrCreateOutputDirectory(summaryFile.toAbsolutePath().getParent());
+        }
+
         SchemaHandler schemaHandler;
         try {
             schemaHandler = CityGMLSchemaHandler.newInstance();
@@ -108,7 +115,7 @@ public class StatsCommand implements Command {
 
             Statistics statistics = Statistics.of(inputFile);
             StatisticsCollector collector = StatisticsCollector.of(statistics, inputOptions.getEncoding(), helper.getCityGMLContext())
-                    .computeEnvelope(computeEnvelope)
+                    .computeEnvelope(computeEnvelope || idOptions != null)
                     .onlyTopLevelFeatures(onlyTopLevelFeatures)
                     .generateObjectHierarchy(generateObjectHierarchy);
 
@@ -128,7 +135,6 @@ public class StatsCommand implements Command {
                     .createReader(inputFile.getFile(), inputOptions.getEncoding())) {
                 Deque<QName> elements = new ArrayDeque<>();
                 Deque<Integer> features = new ArrayDeque<>();
-                boolean isTopLevel = false;
 
                 while (reader.hasNext()) {
                     EventType event = reader.nextTag();
@@ -139,32 +145,29 @@ public class StatsCommand implements Command {
 
                     if (event == EventType.START_ELEMENT) {
                         QName element = reader.getName();
-                        if (chunkOptions.containsProperty(element)) {
-                            isTopLevel = true;
-                        } else {
-                            if (schemaHelper.isAppearance(element) && depth > lastFeature) {
-                                collector.collect(element, reader.getObject(Appearance.class), isTopLevel);
-                            } else if (schemaHelper.isFeature(element)
-                                    && (idOptions == null || depth > lastFeature || hasMatchingIdentifier(reader))) {
-                                collector.collect(element, reader.getPrefix(), isTopLevel, depth, statistics);
-                                features.push(depth);
-                            } else if (schemaHelper.isBoundingShape(element)) {
-                                boolean isCityModel = lastElement != null && schemaHelper.isCityModel(lastElement);
-                                if (isCityModel || depth > lastFeature) {
-                                    BoundingShape boundedBy = reader.getObjectUsingBuilder(BoundingShapeAdapter.class);
-                                    collector.collect(boundedBy, depth - 1, isCityModel, statistics);
-                                }
-                            } else if (depth > lastFeature) {
-                                if (schemaHelper.isGeometry(element)) {
-                                    collector.collect(element, reader.getObject(AbstractGeometry.class), lastElement);
-                                } else if (schemaHelper.isImplicitGeometry(element)) {
-                                    collector.collect(element, reader.getObject(ImplicitGeometry.class), lastElement);
-                                } else if (schemaHelper.isGenericAttribute(element)) {
-                                    collector.collect(reader.getObject(AbstractGenericAttribute.class));
-                                }
+                        boolean isTopLevel = lastElement != null && chunkOptions.containsProperty(lastElement);
+                        if (schemaHelper.isAppearance(element) && depth > lastFeature) {
+                            collector.collect(element, reader.getObject(Appearance.class), isTopLevel);
+                        } else if (schemaHelper.isFeature(element)
+                                && (idOptions == null || depth > lastFeature || hasMatchingIdentifier(reader))) {
+                            collector.collect(element, reader.getPrefix(), isTopLevel, depth, statistics);
+                            features.push(depth);
+                        } else if (schemaHelper.isBoundingShape(element)) {
+                            boolean isCityModel = lastElement != null && schemaHelper.isCityModel(lastElement);
+                            if (isCityModel || depth > lastFeature) {
+                                BoundingShape boundedBy = reader.getObjectUsingBuilder(BoundingShapeAdapter.class);
+                                collector.collect(boundedBy, depth - 1, isCityModel, statistics);
                             }
-
-                            isTopLevel = false;
+                        } else if (depth > lastFeature) {
+                            if (schemaHelper.isGeometry(element)) {
+                                collector.collect(element, reader.getObject(AbstractGeometry.class), lastElement);
+                            } else if (schemaHelper.isImplicitGeometry(element)) {
+                                collector.collect(element, reader.getObject(ImplicitGeometry.class), lastElement);
+                            } else if (schemaHelper.isGenericAttribute(element)) {
+                                collector.collect(reader.getObject(AbstractGenericAttribute.class));
+                            } else if (schemaHelper.isReliefLod(element)) {
+                                reader.getTextContent().ifInteger(statistics::addLod);
+                            }
                         }
 
                         if (reader.getDepth() == depth) {
@@ -182,14 +185,14 @@ public class StatsCommand implements Command {
                 throw new ExecutionException("Failed to read file " + inputFile + ".", e);
             }
 
+            collector.collectGlobalAppearances();
+
             if (schemaHelper.hasMissingSchemas()) {
                 schemaHelper.getAndResetMissingSchemas().forEach(statistics::addMissingSchema);
             }
 
             if (jsonReport) {
-                Path outputFile = inputFile.getFile().resolveSibling(FileHelper.appendFileNameSuffix(
-                        FileHelper.replaceFileExtension(inputFile.getFile(), "json"), suffix));
-
+                Path outputFile = reportFiles.get(inputFile).getFile();
                 log.info("Writing statistics as JSON report to file " + outputFile + ".");
                 writeStatistics(outputFile, statistics, objectMapper);
             }
@@ -217,6 +220,21 @@ public class StatsCommand implements Command {
         }
 
         return exitCode;
+    }
+
+    private Map<InputFile, OutputFile> getReportFiles(List<InputFile> inputFiles) throws ExecutionException {
+        Map<InputFile, OutputFile> reportFiles = new LinkedHashMap<>();
+        if (jsonReport) {
+            for (InputFile inputFile : inputFiles) {
+                reportFiles.put(inputFile, OutputFile.of(inputFile.getFile().resolveSibling(
+                        FileHelper.appendFileNameSuffix(FileHelper.replaceFileExtension(inputFile.getFile(), "json"),
+                                suffix))));
+            }
+
+            new FileMapper(helper).checkOutputFiles(reportFiles);
+        }
+
+        return reportFiles;
     }
 
     private boolean hasMatchingIdentifier(XMLReader reader) {

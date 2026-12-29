@@ -12,6 +12,8 @@
 - **Breaking:** The `merge` command now names the default resource directories after the output file, for example
   `city_textures` instead of `merged_textures`. It also writes the combined extent by default if all input files have an
   extent with the same CRS.
+- **Breaking:** The JSON report of the `stats` command now lists generic attributes per feature type, with all their types
+  and the members of attribute sets.
 - The `subset` command now keeps city object groups with matching members when using `--bbox`, and rejects unknown type
   names.
 - The `clip-textures` command now only creates JPEG images from JPEG sources unless `--force-jpeg` is used.
@@ -39,6 +41,8 @@
 - Fixed the `to-local-apps` command assigning appearances to the wrong objects, losing or duplicating appearances, and
   not writing files without global appearances. It now also warns about appearances that cannot be converted.
 - Fixed the `remove-apps` command losing surface data shared between appearances and leaving broken references.
+- Fixed the `stats` command returning wrong appearances and extents with `--id`, missing the LoDs of relief features and
+  the appearances of implicit geometries, and overwriting reports.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 

@@ -23,6 +23,7 @@ import org.citygml4j.tools.option.CityGMLOutputOptions;
 import org.citygml4j.tools.option.CityGMLOutputVersion;
 import org.citygml4j.tools.option.InputOptions;
 import org.citygml4j.tools.util.CommandHelper;
+import org.citygml4j.tools.util.FileMapper;
 import org.citygml4j.tools.util.ExternalResourceCopier;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLOutputFactory;

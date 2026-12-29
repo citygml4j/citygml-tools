@@ -11,6 +11,7 @@ import com.sun.xml.xsom.XSType;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.xml.module.citygml.CityGMLModules;
+import org.citygml4j.xml.module.citygml.ReliefModule;
 import org.xmlobjects.gml.util.GMLConstants;
 import org.xmlobjects.schema.SchemaHandler;
 
@@ -89,6 +90,11 @@ public class SchemaHelper {
                     CityGMLModules.isCityGMLNamespace(element.getNamespaceURI());
             default -> false;
         };
+    }
+
+    public boolean isReliefLod(QName element) {
+        return "lod".equals(element.getLocalPart())
+                && CityGMLModules.getModuleFor(element.getNamespaceURI()) instanceof ReliefModule;
     }
 
     public boolean isBoundingShape(QName element) {
