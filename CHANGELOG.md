@@ -16,7 +16,7 @@
   names.
 - The `clip-textures` command now only creates JPEG images from JPEG sources unless `--force-jpeg` is used.
 - The `reproject` command now stops if the source and target CRS use different height systems, unless
-  `--height-grid`, `--height-offset` or `--keep-height-values` is used. It also rotates implicit geometries to the target CRS.
+  `--height-grid`, `--height-offset` or `--keep-height-values` is used. It also adapts implicit geometries to the target CRS.
 - CityGML output files now use `https` URLs for the default CityGML schema locations.
 
 ### Fixed

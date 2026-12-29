@@ -26,6 +26,7 @@ import java.util.Set;
 
 class Transformation {
     private static final double DISTANCE = 10;
+    private static final double DISTANCE_IN_DEGREES = 0.0001;
 
     private final Logger log = Logger.getInstance();
     private final ReferenceSystem source;
@@ -236,8 +237,8 @@ class Transformation {
                 && (heightTransform == null || heightTransform.isIdentity());
     }
 
-    boolean isProjected() {
-        return source.isProjected() && target.isProjected();
+    boolean hasProjectedSource() {
+        return source.isProjected();
     }
 
     boolean usesHeightGrid() {
@@ -295,14 +296,15 @@ class Transformation {
         for (int column = 0; column < 3; column++) {
             double[] lower = position.clone();
             double[] upper = position.clone();
-            lower[column] -= DISTANCE;
-            upper[column] += DISTANCE;
+            double distance = column == 2 || hasProjectedSource() ? DISTANCE : DISTANCE_IN_DEGREES;
+            lower[column] -= distance;
+            upper[column] += distance;
             transform(lower);
             transform(upper);
 
             for (int row = 0; row < 3; row++) {
                 axes[row][column] = (row == 2) == (column == 2) ?
-                        (upper[row] - lower[row]) / (2 * DISTANCE) :
+                        (upper[row] - lower[row]) / (2 * distance) :
                         0;
             }
         }

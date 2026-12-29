@@ -17,7 +17,7 @@ class UntransformedContent {
     private final Map<Type, Integer> counters = new EnumMap<>(Type.class);
 
     enum Type {
-        IMPLICIT_GEOMETRY("the size and orientation of %d implicit geometries because of a geographic CRS"),
+        IMPLICIT_GEOMETRY("the size and orientation of %d implicit geometries because of a geographic source CRS"),
         GEOREFERENCED_TEXTURE("the orientation or world file of %d georeferenced texture(s)"),
         TEXTURE_MATRIX("%d world-to-texture transformation(s)"),
         GRID("the offset vectors of %d raster grid(s)"),

@@ -42,6 +42,7 @@ import java.util.stream.IntStream;
 public class Reprojector {
     private static final int ROOT_ENVELOPE_SEGMENTS = 20;
     private static final int FEATURE_ENVELOPE_SEGMENTS = 4;
+    private static final double MAX_SCALE_RATIO_IN_DEGREES = 0.001;
 
     private final Logger log = Logger.getInstance();
     private final Map<String, Transformation> transformations = new HashMap<>();
@@ -308,7 +309,9 @@ public class Reprojector {
 
             DirectPosition position = point.getPos();
             List<Double> coordinates = position.toCoordinateList3D();
-            if (matrix != null) {
+            Transformation transformation = getTransformation(position, point);
+            boolean transformMatrix = transformation.hasProjectedSource() || isInDegrees(matrix);
+            if (matrix != null && (transformMatrix || coordinates.stream().allMatch(value -> value == 0))) {
                 for (int i = 0; i < 3; i++) {
                     coordinates.set(i, coordinates.get(i) + matrix.get(i, 3));
                     matrix.set(i, 3, 0);
@@ -317,9 +320,8 @@ public class Reprojector {
                 position.setValue(coordinates);
             }
 
-            Transformation transformation = getTransformation(position, point);
             if (!transformation.isIdentity()) {
-                if (transformation.isProjected()) {
+                if (transformMatrix) {
                     transformMatrix(implicitGeometry, coordinates, transformation);
                 } else if (!transformation.isHorizontalIdentity()) {
                     untransformedContent.add(UntransformedContent.Type.IMPLICIT_GEOMETRY,
@@ -450,6 +452,15 @@ public class Reprojector {
             }
 
             return envelope.toCoordinateList3D();
+        }
+
+        private boolean isInDegrees(Matrix matrix) {
+            return matrix != null && Math.max(getScale(matrix, 0), getScale(matrix, 1)) <
+                    MAX_SCALE_RATIO_IN_DEGREES * getScale(matrix, 2);
+        }
+
+        private double getScale(Matrix matrix, int row) {
+            return Math.hypot(Math.hypot(matrix.get(row, 0), matrix.get(row, 1)), matrix.get(row, 2));
         }
 
         private void transformMatrix(ImplicitGeometry implicitGeometry, List<Double> coordinates, Transformation transformation) {

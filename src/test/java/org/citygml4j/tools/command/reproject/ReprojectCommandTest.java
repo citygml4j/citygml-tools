@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.citygml4j.tools.CityGMLTestDataset.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -318,11 +319,105 @@ public class ReprojectCommandTest {
     }
 
     @Test
-    void implicitGeometryIsNotChangedForSameOrGeographicCrs() throws Exception {
-        for (String target : List.of(SOURCE, "EPSG:4326")) {
-            Document document = reproject(envelope(SOURCE) + furniture(IDENTITY, point("", ""), template()),
-                    "-t", target);
-            assertEquals(Arrays.stream(IDENTITY.split(" ")).map(Double::valueOf).toList(), matrix(document));
+    void implicitGeometryIsNotChangedForSameCrs() throws Exception {
+        Document document = reproject(envelope(SOURCE) + furniture(IDENTITY, point("", ""), template()),
+                "-t", SOURCE);
+        assertEquals(Arrays.stream(IDENTITY.split(" ")).map(Double::valueOf).toList(), matrix(document));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"EPSG:4326", "CRS:84"})
+    void implicitGeometryMatchesTransformedGeometryForGeographicTarget(String target) throws Exception {
+        String matrix = "0 -2 0 5 2 0 0 7 0 0 3 1 0 0 0 1";
+        Document document = reproject(envelope(SOURCE) + building(surface("").replace(RING,
+                        "400005 5800007 11 400005 5800027 11 399985 5800027 14 400005 5800007 11")) +
+                        furniture(matrix, point("", ""), template()), "-t", target);
+
+        List<Double> expected = positions(document);
+        List<Double> transformed = matrix(document);
+        List<Double> point = values(document, "pos").getFirst();
+        double[][] vertices = {{0, 0, 0}, {10, 0, 0}, {10, 10, 1}};
+        for (int i = 0; i < vertices.length; i++) {
+            for (int row = 0; row < 3; row++) {
+                double value = point.get(row) + transformed.get(row * 4 + 3);
+                for (int column = 0; column < 3; column++) {
+                    value += transformed.get(row * 4 + column) * vertices[i][column];
+                }
+
+                assertEquals(expected.get(i * 3 + row), value, row < 2 ? 1e-8 : 1e-3);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            IDENTITY,
+            "1 0 0 5 0 1 0 7 0 0 1 1 0 0 0 1",
+            "0.001 0 0 0 0 0.001 0 0 0 0 0.001 0 0 0 0 1"})
+    void matrixInMetersIsNotChangedForGeographicSource(String matrix) throws Exception {
+        String members = furniture(matrix, pointAt("52 13 10"), template());
+        Document document = reproject(members, "-s", "EPSG:4326", "-t", TARGET);
+        Document expected = reproject(furniture(IDENTITY, pointAt("52 13 10"), template()),
+                "-s", "EPSG:4326", "-t", TARGET);
+        assertEquals(Arrays.stream(matrix.split(" ")).map(Double::valueOf).toList(), matrix(document));
+        assertEquals(values(expected, "pos"), values(document, "pos"));
+        assertTrue(log(members, TARGET, "-s", "EPSG:4326").contains("1 implicit geometries"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            IDENTITY,
+            "0 -2 0 0 2 0 0 0 0 0 3 0 0 0 0 1",
+            "200 0 0 0 0 200 0 0 0 0 200 0 0 0 0 1",
+            "0.001 0 0 0 0 0.001 0 0 0 0 0.001 0 0 0 0 1"})
+    void implicitGeometryIsRestoredFromGeographicCrs(String matrix) throws Exception {
+        Document degrees = reproject(envelope(SOURCE) + furniture(matrix, point("", ""), template()),
+                "-t", "EPSG:4326");
+        String members = furniture(text(matrix(degrees)), pointAt(text(values(degrees, "pos").getFirst())), template());
+        Document document = reproject(members, "-s", "EPSG:4326", "-t", SOURCE);
+
+        List<Double> position = values(document, "pos").getFirst();
+        assertEquals(400000, position.get(0), 0.02);
+        assertEquals(5800000, position.get(1), 0.02);
+        assertEquals(10, position.get(2), 1e-3);
+
+        List<Double> restored = matrix(document);
+        String[] expected = matrix.split(" ");
+        for (int i = 0; i < expected.length; i++) {
+            assertEquals(Double.parseDouble(expected[i]), restored.get(i), 1e-6);
+        }
+
+        assertFalse(log(members, SOURCE, "-s", "EPSG:4326").contains("implicit geometries"));
+    }
+
+    @Test
+    void matrixInDegreesIsTransformedToOtherAxisOrder() throws Exception {
+        String members = envelope(SOURCE) + furniture("0 -2 0 5 2 0 0 7 0 0 3 1 0 0 0 1", point("", ""), template());
+        Document degrees = reproject(members, "-t", "EPSG:4326");
+        Document expected = reproject(members, "-t", "CRS:84");
+        Document document = reproject(furniture(text(matrix(degrees)),
+                pointAt(text(values(degrees, "pos").getFirst())), template()), "-s", "EPSG:4326", "-t", "CRS:84");
+
+        for (int i = 0; i < 16; i++) {
+            assertEquals(matrix(expected).get(i), matrix(document).get(i), 1e-10);
+        }
+
+        List<Double> source = values(degrees, "pos").getFirst();
+        List<Double> position = values(document, "pos").getFirst();
+        assertEquals(source.get(1), position.get(0), 1e-9);
+        assertEquals(source.get(0), position.get(1), 1e-9);
+        assertEquals(source.get(2), position.get(2), 1e-9);
+    }
+
+    @Test
+    void translationIsUsedAsPositionForMissingOrZeroReferencePoint() throws Exception {
+        Document expected = reproject(furniture(IDENTITY, pointAt("52 13 10"), template()),
+                "-s", "EPSG:4326", "-t", TARGET);
+        for (String point : List.of("", pointAt("0 0 0"))) {
+            Document document = reproject(furniture("1 0 0 52 0 1 0 13 0 0 1 10 0 0 0 1", point, template()),
+                    "-s", "EPSG:4326", "-t", TARGET);
+            assertEquals(values(expected, "pos"), values(document, "pos"));
+            assertEquals(matrix(expected), matrix(document));
         }
     }
 
@@ -435,10 +530,9 @@ public class ReprojectCommandTest {
                 surface("")) + furniture(IDENTITY, point("", ""), template());
 
         String log = log(members, "EPSG:4326");
-        assertTrue(log.contains("1 implicit geometries"), log);
+        assertFalse(log.contains("implicit geometries"), log);
         assertTrue(log.contains("1 georeferenced texture(s)"), log);
         assertTrue(log.contains("1 world-to-texture transformation(s)"), log);
-        assertFalse(log(members, TARGET).contains("implicit geometries"));
         assertFalse(log(members, SOURCE).contains("Did not transform"));
     }
 
@@ -457,6 +551,14 @@ public class ReprojectCommandTest {
                 "5801000 4501000 10 5800000 4500000 10"));
         assertTrue(log(members, TARGET, "-s", "EPSG:31468").contains("only accurate to about"));
         assertFalse(log(envelope(SOURCE) + building(surface("")), "EPSG:4326").contains("only accurate to about"));
+    }
+
+    private String pointAt(String position) {
+        return point("", "").replace("400000 5800000 10", position);
+    }
+
+    private String text(List<Double> values) {
+        return values.stream().map(String::valueOf).collect(Collectors.joining(" "));
     }
 
     private String log(String members, String target, String... options) throws Exception {
