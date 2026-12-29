@@ -9,6 +9,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,8 +72,28 @@ public class FileHelper {
         }
     }
 
+    public static Path resolve(Path dir, String location) {
+        try {
+            return dir.resolve(location.replace("\\", "/")).toAbsolutePath().normalize();
+        } catch (InvalidPathException e) {
+            return null;
+        }
+    }
+
+    public static String relativize(Path dir, Path file) {
+        return dir.relativize(file).toString().replace("\\", "/");
+    }
+
     public static boolean isURL(String location) {
         return URL_PATTERN.matcher(location).lookingAt();
+    }
+
+    public static Path findWorldFile(Path image) {
+        return getWorldFiles(image.getFileName().toString()).stream()
+                .map(image::resolveSibling)
+                .filter(Files::isRegularFile)
+                .findFirst()
+                .orElse(null);
     }
 
     public static List<String> getWorldFiles(String fileName) {

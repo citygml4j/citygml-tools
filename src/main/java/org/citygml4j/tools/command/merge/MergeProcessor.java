@@ -16,6 +16,7 @@ import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.io.FileCopier;
 import org.citygml4j.tools.io.FileHelper;
+import org.citygml4j.tools.io.FileNameGenerator;
 import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.logging.Logger;
@@ -31,7 +32,6 @@ import org.xmlobjects.gml.util.EnvelopeOptions;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -169,7 +169,7 @@ public class MergeProcessor implements AutoCloseable {
         private final Map<String, String> copied = new HashMap<>();
         private final Set<String> missing = new LinkedHashSet<>();
         private final Map<String, String> idMappings = new HashMap<>();
-        private final Map<Type, Long> counter = new HashMap<>();
+        private final Map<Type, FileNameGenerator> generators = new EnumMap<>(Type.class);
 
         private InputFile inputFile;
         private Set<String> topLevelIds;
@@ -320,7 +320,7 @@ public class MergeProcessor implements AutoCloseable {
                 }
 
                 Path target = getTargetPath(source, type);
-                targetURI = outputDir.relativize(target).toString().replace("\\", "/");
+                targetURI = FileHelper.relativize(outputDir, target);
                 copied.put(source.toString(), targetURI);
                 copy(source, target);
             }
@@ -329,11 +329,7 @@ public class MergeProcessor implements AutoCloseable {
         }
 
         private Path getSourcePath(String location) {
-            try {
-                return inputFile.getFile().resolveSibling(location.replace("\\", "/")).toAbsolutePath().normalize();
-            } catch (InvalidPathException e) {
-                return null;
-            }
+            return FileHelper.resolve(inputFile.getFile().getParent(), location);
         }
 
         private Path getTargetPath(Path source, Type type) {
@@ -347,31 +343,29 @@ public class MergeProcessor implements AutoCloseable {
                         ", which is overwritten by this command."));
             }
 
-            String extension = FileHelper.getFileExtension(source);
-            Path target;
-            do {
-                long counter = this.counter.merge(type, 1L, Long::sum);
-                Path bucketDir = buckets > 0 ?
-                        resourceDir.resolve(String.valueOf((counter - 1) % buckets + 1)) :
-                        resourceDir;
-                target = bucketDir.resolve(type.prefix + counter + (extension.isEmpty() ? "" : "." + extension));
-            } while (customDir != null && Files.exists(target));
+            return generators.computeIfAbsent(type, v -> createFileNameGenerator(resourceDir, type))
+                    .next(FileHelper.getFileExtension(source));
+        }
 
-            return target;
+        private FileNameGenerator createFileNameGenerator(Path resourceDir, Type type) {
+            FileNameGenerator generator = FileNameGenerator.of(resourceDir, type.prefix, buckets);
+            if (customDirs.containsKey(type)) {
+                try {
+                    generator.skipExisting();
+                } catch (IOException e) {
+                    fail(e);
+                }
+            }
+
+            return generator;
         }
 
         private void copyWorldFile(String location, String targetURI) {
             Path source = location != null && !FileHelper.isURL(location) ? getSourcePath(location) : null;
             if (source != null && copied.containsKey(source.toString())) {
-                for (String worldFile : FileHelper.getWorldFiles(source.getFileName().toString())) {
-                    Path candidate = source.resolveSibling(worldFile);
-                    if (Files.isRegularFile(candidate)) {
-                        if (copied.put(candidate.toString(), "") == null) {
-                            copy(candidate, outputDir.resolve(targetURI + "w").toAbsolutePath());
-                        }
-
-                        break;
-                    }
+                Path worldFile = FileHelper.findWorldFile(source);
+                if (worldFile != null && copied.put(worldFile.toString(), "") == null) {
+                    copy(worldFile, outputDir.resolve(targetURI + "w").toAbsolutePath());
                 }
             }
         }

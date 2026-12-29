@@ -136,8 +136,10 @@ public class ExternalResourceCopier implements AutoCloseable {
 
         private String process(String location) {
             if (location != null && !location.isEmpty() && !FileHelper.isURL(location)) {
-                Path source = inputDir.resolve(location.replace("\\", "/")).toAbsolutePath().normalize();
-                if (source.startsWith(basePath)) {
+                Path source = FileHelper.resolve(inputDir, location);
+                if (source == null) {
+                    return location;
+                } else if (source.startsWith(basePath)) {
                     Path target = outputDir.resolve(inputDir.relativize(source)).normalize();
                     if (copied.add(source.toString()) && Files.exists(source)) {
                         try {
@@ -149,7 +151,7 @@ public class ExternalResourceCopier implements AutoCloseable {
                         }
                     }
 
-                    return outputDir.relativize(target).toString().replace("\\", "/");
+                    return FileHelper.relativize(outputDir, target);
                 } else {
                     return source.toUri().toString();
                 }

@@ -8,6 +8,7 @@ package org.citygml4j.tools.command.textures;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.command.Command;
+import org.citygml4j.tools.io.FileNameGenerator;
 import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.logging.Logger;
@@ -27,7 +28,10 @@ import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
 import picocli.CommandLine;
 
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @CommandLine.Command(name = "clip-textures",
         description = "Clip texture images to the extent of the target surface.")
@@ -83,6 +87,8 @@ public class ClipTexturesCommand implements Command {
         CityGMLInputFactory in = helper.createCityGMLInputFactory().withChunking(ChunkOptions.defaults());
         CityGMLOutputFactory out = helper.createCityGMLOutputFactory(version.getVersion());
 
+        Map<Path, FileNameGenerator> generators = new HashMap<>();
+
         for (int i = 0; i < inputFiles.size(); i++) {
             InputFile inputFile = inputFiles.get(i);
             OutputFile outputFile = helper.getOutputFile(inputFile, suffix, outputOptions, overwriteOptions);
@@ -102,7 +108,7 @@ public class ClipTexturesCommand implements Command {
                     log.info("Writing output to file " + outputFile + ".");
                 }
 
-                TextureClipper textureClipper = TextureClipper.of(inputFile, outputFile, out.getVersion())
+                TextureClipper textureClipper = TextureClipper.of(inputFile, outputFile, generators)
                         .forceJpeg(forceJpeg)
                         .withJpegCompressionQuality(jpegCompressionQuality)
                         .clampTextureCoordinates(clampTextureCoordinates)
@@ -121,6 +127,8 @@ public class ClipTexturesCommand implements Command {
                         writer.writeMember(feature);
                     }
                 }
+
+                textureClipper.report();
             } catch (CityGMLReadException e) {
                 throw new ExecutionException("Failed to read file " + inputFile + ".", e);
             } catch (CityGMLWriteException e) {
@@ -141,6 +149,12 @@ public class ClipTexturesCommand implements Command {
             throw new CommandLine.ParameterException(commandLine,
                     "Error: The JPEG compression quality must be between 0 and 1 " +
                             "but was '" + jpegCompressionQuality + "'");
+        }
+
+        if (textureVertexPrecision < 0) {
+            throw new CommandLine.ParameterException(commandLine,
+                    "Error: The number of decimal places for texture vertices must be a non-negative integer " +
+                            "but was '" + textureVertexPrecision + "'");
         }
 
         if (textureBuckets < 0) {

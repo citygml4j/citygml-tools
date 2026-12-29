@@ -38,6 +38,20 @@ public class ExternalResourceCopierTest {
     }
 
     @Test
+    void invalidLocationIsKept() throws Exception {
+        TabulatedFileTimeseries timeseries = new TabulatedFileTimeseries();
+        timeseries.setFileLocation("a\0b.csv");
+
+        try (ExternalResourceCopier copier = ExternalResourceCopier.of(
+                InputFile.of(tempDir.resolve("input.gml")),
+                OutputFile.of(tempDir.resolve("output/input.gml")))) {
+            copier.process(timeseries);
+        }
+
+        assertEquals("a\0b.csv", timeseries.getFileLocation());
+    }
+
+    @Test
     void causeOfFailedCopyIsReported() throws Exception {
         Files.writeString(tempDir.resolve("data.csv"), "1");
         Files.writeString(tempDir.resolve("output"), "not a directory");

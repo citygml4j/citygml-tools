@@ -65,6 +65,9 @@ public class MergeCommandTest {
         assertEquals("tex/2/tex_2.jpg", imageURI(merge(tempDir.resolve("other.gml"), b, "-t", "tex")));
         assertEquals("A", Files.readString(tempDir.resolve("tex/1/tex_1.jpg")));
         assertEquals("B", Files.readString(tempDir.resolve("tex/2/tex_2.jpg")));
+
+        Files.move(tempDir.resolve("tex/2/tex_2.jpg"), tempDir.resolve("tex/2/tex_12.png"));
+        assertEquals("tex/3/tex_13.jpg", imageURI(merge(output, a, "-t", "tex")));
     }
 
     @Test

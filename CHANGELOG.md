@@ -13,6 +13,7 @@
   extent with the same CRS.
 - The `subset` command now keeps city object groups with matching members when using `--bbox`, and rejects unknown type
   names.
+- The `clip-textures` command now only creates JPEG images from JPEG sources unless `--force-jpeg` is used.
 - CityGML output files now use `https` URLs for the default CityGML schema locations.
 
 ### Fixed
@@ -25,6 +26,8 @@
   some cases, and overwriting input and output files. It now also warns about geometries that cannot be converted.
 - Fixed the `from-cityjson` command failing on large integers, losing geometries, appearances and child objects, and
   overwriting input and output files. It now also warns about a missing CRS and invalid IDs.
+- Fixed the `clip-textures` command losing or overwriting texture images, breaking references to textures, and failing
+  on images with transparency.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 
