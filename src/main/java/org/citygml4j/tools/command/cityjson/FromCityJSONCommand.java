@@ -32,9 +32,9 @@ import org.xmlobjects.gml.model.feature.BoundingShape;
 import org.xmlobjects.gml.model.geometry.DirectPosition;
 import org.xmlobjects.gml.model.geometry.Envelope;
 import org.xmlobjects.gml.util.EnvelopeOptions;
-import org.xmlobjects.util.xml.XMLPatterns;
 import picocli.CommandLine;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -73,6 +73,10 @@ public class FromCityJSONCommand implements Command {
             description = "Name of the CRS to use in the output files.")
     private String srsName;
 
+    @CommandLine.Option(names = "--fix-ids",
+            description = "Replace IDs that are not valid in CityGML and update the references to them.")
+    private boolean fixIds;
+
     @CommandLine.Mixin
     private CityGMLOutputOptions outputOptions;
 
@@ -84,8 +88,11 @@ public class FromCityJSONCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        List<InputFile> inputFiles = helper.getInputFiles(InputFiles.of(inputOptions.getFile())
-                .withDefaultGlob("**.{json,jsonl,cityjson}"));
+        Map<InputFile, OutputFile> files = new FileMapper(helper).getFiles(InputFiles.of(inputOptions.getFile())
+                        .withDefaultGlob("**.{json,jsonl,cityjson}"),
+                file -> OutputFile.of(helper.getOutputDirectory(file, outputOptions)
+                        .resolve(FileHelper.replaceFileExtension(file.getFile(), "gml"))));
+        List<InputFile> inputFiles = new ArrayList<>(files.keySet());
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
         }
@@ -107,20 +114,22 @@ public class FromCityJSONCommand implements Command {
 
         for (int i = 0; i < inputFiles.size(); i++) {
             InputFile inputFile = inputFiles.get(i);
-            OutputFile outputFile = OutputFile.of(helper.getOutputDirectory(inputFile, outputOptions)
-                    .resolve(FileHelper.replaceFileExtension(inputFile.getFile(), "gml")));
+            OutputFile outputFile = files.get(inputFile);
 
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
 
+            IdConverter idConverter = new IdConverter(fixIds);
+
             try (CityJSONReader reader = helper.createCityJSONReader(in, inputFile, inputOptions);
                  ExternalResourceCopier resourceCopier = ExternalResourceCopier.of(inputFile, outputFile)) {
-                String srsName = null;
-                CityModel cityModel = new CityModel();
-                if (reader.hasNext()) {
-                    Metadata metadata = reader.getMetadata();
-                    srsName = getSrsName(metadata);
-                    setMetadata(cityModel, metadata, srsName);
+                Metadata metadata = reader.getMetadata();
+                String srsName = getSrsName(metadata);
+                if (srsName == null) {
+                    log.warn("No CRS found in the input file. Use the --crs-name option to define the CRS.");
                 }
+
+                CityModel cityModel = new CityModel();
+                setMetadata(cityModel, metadata, srsName, idConverter);
 
                 log.info("Writing output to file " + outputFile + ".");
 
@@ -133,10 +142,13 @@ public class FromCityJSONCommand implements Command {
                             setSrsName(feature, srsName);
                         }
 
+                        idConverter.process(feature);
                         resourceCopier.process(feature);
                         writer.writeMember(feature);
                     }
                 }
+
+                idConverter.report();
             } catch (CityJSONReadException e) {
                 throw new ExecutionException("Failed to read file " + inputFile + ".", e);
             } catch (CityGMLWriteException e) {
@@ -147,12 +159,10 @@ public class FromCityJSONCommand implements Command {
         return CommandLine.ExitCode.OK;
     }
 
-    private void setMetadata(CityModel cityModel, Metadata metadata, String srsName) {
+    private void setMetadata(CityModel cityModel, Metadata metadata, String srsName, IdConverter idConverter) {
         if (metadata != null) {
             if (metadata.getIdentifier() != null) {
-                cityModel.setId(XMLPatterns.NCNAME.matcher(metadata.getIdentifier()).matches() ?
-                        metadata.getIdentifier() :
-                        "ID_" + metadata.getIdentifier());
+                cityModel.setId(idConverter.convert(metadata.getIdentifier()));
             }
 
             if (metadata.getTitle() != null) {
@@ -198,21 +208,21 @@ public class FromCityJSONCommand implements Command {
     public void preprocess(CommandLine commandLine) {
         if (assignAppearancesToImplicitGeometries && version.getVersion() != CityGMLVersion.v3_0) {
             throw new CommandLine.ParameterException(commandLine,
-                    "Error: --assign-appearances-to-implicit-geometries can only be used with CityGML version 3.0");
+                    "Error: --implicit-appearances can only be used with CityGML version 3.0");
         }
 
         if (assignAppearancesToImplicitGeometries && replaceTemplates) {
             throw new CommandLine.ParameterException(commandLine,
-                    "Error: --assign-appearances-to-implicit-geometries and --replace-templates are mutually " +
+                    "Error: --implicit-appearances and --replace-templates are mutually " +
                             "exclusive (specify only one)");
         }
 
         if (lodMappings != null) {
             for (Map.Entry<Integer, Double> entry : lodMappings.entrySet()) {
-                if (entry.getKey() < 0 || entry.getKey() > 4) {
+                if (entry.getKey() < 0 || entry.getKey() > 3) {
                     throw new CommandLine.ParameterException(commandLine,
                             "Invalid value for option '--lod-mapping' (<lod=x.y>): LOD must be an " +
-                                    "integer between 0 and 4 but was '" + entry.getKey() + "'.");
+                                    "integer between 0 and 3 but was '" + entry.getKey() + "'.");
                 }
 
                 if (entry.getValue().intValue() != entry.getKey()) {

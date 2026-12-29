@@ -34,9 +34,6 @@ import org.xmlobjects.gml.model.geometry.AbstractGeometry;
 import org.xmlobjects.gml.model.geometry.Envelope;
 import picocli.CommandLine;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.*;
 
 @CommandLine.Command(name = "to-cityjson",
@@ -101,7 +98,10 @@ public class ToCityJSONCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        Map<InputFile, OutputFile> files = getFiles();
+        Map<InputFile, OutputFile> files = new FileMapper(helper).getFiles(InputFiles.of(inputOptions.getFile()),
+                file -> OutputFile.of(helper.getOutputDirectory(file, outputOptions)
+                        .resolve(FileHelper.replaceFileExtension(file.getFile(),
+                                outputOptions.isJsonLines() ? "jsonl" : "json"))));
         List<InputFile> inputFiles = new ArrayList<>(files.keySet());
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
@@ -207,59 +207,6 @@ public class ToCityJSONCommand implements Command {
 
     private int getHeightPrecision() {
         return heightPrecision != null ? heightPrecision : vertexPrecision;
-    }
-
-    private Map<InputFile, OutputFile> getFiles() throws ExecutionException {
-        Set<Path> found = new HashSet<>();
-        List<InputFile> inputFiles = helper.getInputFiles(InputFiles.of(inputOptions.getFile())
-                .withFilter(path -> {
-                    found.add(path);
-                    return true;
-                }));
-
-        Map<InputFile, OutputFile> files = new LinkedHashMap<>();
-        Set<Path> outputPaths = new HashSet<>();
-        for (InputFile inputFile : inputFiles) {
-            OutputFile outputFile = OutputFile.of(helper.getOutputDirectory(inputFile, outputOptions)
-                    .resolve(FileHelper.replaceFileExtension(inputFile.getFile(),
-                            outputOptions.isJsonLines() ? "jsonl" : "json")));
-            files.put(inputFile, outputFile);
-            outputPaths.add(getRealPath(outputFile.getFile()));
-        }
-
-        for (InputFile inputFile : inputFiles) {
-            if (outputPaths.contains(getRealPath(inputFile.getFile()))) {
-                if (found.isEmpty()) {
-                    throw new ExecutionException("The input file " + inputFile + " must not be used as output file.");
-                }
-
-                log.warn("Skipping input file " + inputFile + " because it is also an output file.");
-                files.remove(inputFile);
-            }
-        }
-
-        if (files.isEmpty() && !inputFiles.isEmpty()) {
-            throw new ExecutionException("All input files found are also output files.");
-        }
-
-        Map<Path, InputFile> sources = new HashMap<>();
-        for (Map.Entry<InputFile, OutputFile> entry : files.entrySet()) {
-            InputFile other = sources.putIfAbsent(getRealPath(entry.getValue().getFile()), entry.getKey());
-            if (other != null) {
-                throw new ExecutionException("The input files " + other + " and " + entry.getKey() +
-                        " must not use the same output file " + entry.getValue() + ".");
-            }
-        }
-
-        return files;
-    }
-
-    private Path getRealPath(Path file) {
-        try {
-            return Files.exists(file) ? file.toRealPath() : file;
-        } catch (IOException e) {
-            return file;
-        }
     }
 
     private Metadata createMetadata(FeatureInfo info, String srsName) {

@@ -21,6 +21,7 @@ import org.citygml4j.tools.util.GlobalObjects;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiPredicate;
 
 class DroppedGeometryTracker {
     private final Logger log = Logger.getInstance();
@@ -44,7 +45,8 @@ class DroppedGeometryTracker {
         feature.accept(new ObjectWalker() {
             @Override
             public void visit(AbstractCityObject cityObject) {
-                if (hasLod(cityObject, 3) && hasLod(cityObject, 4)) {
+                if (isLod4Skipped(cityObject, GeometryInfo::hasGeometries)
+                        || isLod4Skipped(cityObject, GeometryInfo::hasImplicitGeometries)) {
                     droppedLods.add(FeatureHelper.getOrCreateId(cityObject));
                 }
 
@@ -78,22 +80,22 @@ class DroppedGeometryTracker {
         }
     }
 
-    private boolean hasLod(AbstractCityObject cityObject, int lod) {
+    private boolean isLod4Skipped(AbstractCityObject cityObject, BiPredicate<GeometryInfo, Integer> predicate) {
+        return hasLod(cityObject, 3, predicate) && hasLod(cityObject, 4, predicate);
+    }
+
+    private boolean hasLod(AbstractCityObject cityObject, int lod, BiPredicate<GeometryInfo, Integer> predicate) {
         if (cityObject instanceof AbstractSpaceBoundary
                 && cityObject.getParent(AbstractFeature.class) instanceof AbstractCityObject) {
             return false;
-        } else if (hasLod(cityObject.getGeometryInfo(), lod)) {
+        } else if (predicate.test(cityObject.getGeometryInfo(), lod)) {
             return true;
         } else if (cityObject instanceof AbstractSpace space && space.isSetBoundaries()) {
             return space.getBoundaries().stream()
                     .map(AbstractSpaceBoundaryProperty::getObject)
-                    .anyMatch(boundary -> boundary != null && hasLod(boundary.getGeometryInfo(true), lod));
+                    .anyMatch(boundary -> boundary != null && predicate.test(boundary.getGeometryInfo(true), lod));
         } else {
             return false;
         }
-    }
-
-    private boolean hasLod(GeometryInfo geometryInfo, int lod) {
-        return geometryInfo.hasGeometries(lod) || geometryInfo.hasImplicitGeometries(lod);
     }
 }

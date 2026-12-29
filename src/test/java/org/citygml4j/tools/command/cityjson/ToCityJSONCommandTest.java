@@ -164,6 +164,34 @@ public class ToCityJSONCommandTest {
         assertFalse(log.contains("Skipped"), log);
     }
 
+    @Test
+    void lod4IsOnlyReportedIfSkipped() throws Exception {
+        String geometry = "<bldg:lod%1$dGeometry><gml:MultiSurface>" + member(polygon("P%1$d"))
+                + "</gml:MultiSurface></bldg:lod%1$dGeometry>";
+        String implicitGeometry = """
+                <bldg:lod%1$dImplicitRepresentation>
+                  <core:ImplicitGeometry>
+                    <core:transformationMatrix>1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</core:transformationMatrix>
+                    <core:relativeGMLGeometry><gml:MultiSurface gml:id="T%1$d">""" + member(polygon("Q%1$d")) + """
+                    </gml:MultiSurface></core:relativeGMLGeometry>
+                    <core:referencePoint><gml:Point><gml:pos srsDimension="3">0 0 0</gml:pos></gml:Point></core:referencePoint>
+                  </core:ImplicitGeometry>
+                </bldg:lod%1$dImplicitRepresentation>""";
+        String installation = "<bldg:outerBuildingInstallation><bldg:BuildingInstallation gml:id=\"I\">%s"
+                + "</bldg:BuildingInstallation></bldg:outerBuildingInstallation>";
+
+        for (String content : List.of(implicitGeometry.formatted(3) + geometry.formatted(4),
+                geometry.formatted(3) + implicitGeometry.formatted(4))) {
+            String log = log(building("A", installation.formatted(content)));
+            assertFalse(log.contains("Skipped"), log);
+        }
+
+        for (String content : List.of(geometry.formatted(3) + geometry.formatted(4),
+                implicitGeometry.formatted(3) + implicitGeometry.formatted(4))) {
+            assertTrue(log(building("A", installation.formatted(content))).contains("LoD4 geometries of 1 city object(s)"));
+        }
+    }
+
     private String log(String members) throws Exception {
         Path logFile = tempDir.resolve("log.txt");
         convert(members, "--log-file", logFile.toString());

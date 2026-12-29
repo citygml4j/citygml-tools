@@ -4,6 +4,7 @@
 
 ### Added
 - Added `--height-precision` option to the `to-cityjson` command.
+- Added `--fix-ids` option to the `from-cityjson` command for replacing IDs that are not valid in CityGML.
 
 ### Changed
 - **Breaking:** Java 21 is now the minimum required version for running citygml-tools.
@@ -13,7 +14,6 @@
 - The `subset` command now keeps city object groups with matching members when using `--bbox`, and rejects unknown type
   names.
 - CityGML output files now use `https` URLs for the default CityGML schema locations.
-- Updated citygml4j to 4.0.2, GeoTools to 35.3, Saxon-HE to 13.1, and Woodstox to 7.3.0.
 
 ### Fixed
 - Fixed the `upgrade`, `filter-lods` and `to-local-apps` commands losing geometries, templates or appearances.
@@ -23,6 +23,8 @@
 - Fixed several issues of the `subset` command with the `--overwrite`, `--bbox`, `--limit` and `--duplicate-mode` options.
 - Fixed the `to-cityjson` command losing templates and the CRS, ignoring the `--epsg` and `--compute-extent` options in
   some cases, and overwriting input and output files. It now also warns about geometries that cannot be converted.
+- Fixed the `from-cityjson` command failing on large integers, losing geometries, appearances and child objects, and
+  overwriting input and output files. It now also warns about a missing CRS and invalid IDs.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 
