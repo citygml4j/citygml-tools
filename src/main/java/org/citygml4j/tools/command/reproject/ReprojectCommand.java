@@ -6,6 +6,7 @@
 package org.citygml4j.tools.command.reproject;
 
 import org.citygml4j.core.model.core.AbstractFeature;
+import org.citygml4j.tools.CityGMLTools;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.command.Command;
 import org.citygml4j.tools.io.InputFile;
@@ -24,7 +25,10 @@ import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
 import picocli.CommandLine;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 @CommandLine.Command(name = "reproject",
         description = "Reproject city objects to a new coordinate reference system.")
@@ -57,6 +61,15 @@ public class ReprojectCommand implements Command {
             description = "Do not transform height values.")
     private boolean keepHeightValues;
 
+    @CommandLine.Option(names = "--height-offset", paramLabel = "<double>",
+            description = "Offset to add to height values instead of transforming them.")
+    private Double heightOffset;
+
+    @CommandLine.Option(names = "--height-grid", paramLabel = "<file>",
+            description = "Grid file for converting height values between different height systems as GeoTIFF in " +
+                    "PROJ format. The grid de_bkg_gcg2016.tif for DHHN2016 heights is included.")
+    private Path heightGrid;
+
     @CommandLine.Option(names = "--lenient-transform",
             description = "Allow transformation even without datum shift information.")
     private boolean lenientTransform;
@@ -84,12 +97,13 @@ public class ReprojectCommand implements Command {
         CityGMLInputFactory in = helper.createCityGMLInputFactory().withChunking(ChunkOptions.defaults());
         CityGMLOutputFactory out = helper.createCityGMLOutputFactory(version.getVersion());
 
-        Reprojector reprojector = Reprojector.of(targetCRS, forceLongitudeFirst)
-                .withTargetName(targetName)
-                .withSourceCRS(sourceCRS)
+        Reprojector reprojector = Reprojector.of(targetCRS, targetName, forceLongitudeFirst)
                 .swapAxisOrder(swapAxisOrder)
                 .keepHeightValues(keepHeightValues)
-                .lenientTransform(lenientTransform);
+                .withHeightOffset(heightOffset)
+                .withHeightGrid(heightGrid != null ? getHeightGrid() : null)
+                .lenientTransform(lenientTransform)
+                .withSourceCRS(sourceCRS);
 
         log.debug("Using the following target CRS definition:");
         log.log(LogLevel.DEBUG, reprojector.getTargetCRS().getCRS().toString());
@@ -103,9 +117,7 @@ public class ReprojectCommand implements Command {
             try (CityGMLReader reader = helper.createCityGMLReader(in, inputFile, inputOptions);
                  ExternalResourceCopier resourceCopier = ExternalResourceCopier.of(inputFile, outputFile)) {
                 FeatureInfo cityModelInfo = helper.getFeatureInfo(reader);
-                if (cityModelInfo != null) {
-                    reprojector.withCityModelInfo(cityModelInfo);
-                }
+                reprojector.withCityModelInfo(cityModelInfo);
 
                 if (!version.isSetVersion()) {
                     helper.setCityGMLVersion(reader, out);
@@ -127,6 +139,8 @@ public class ReprojectCommand implements Command {
                         writer.writeMember(feature);
                     }
                 }
+
+                reprojector.reportUntransformedContent();
             } catch (CityGMLReadException e) {
                 throw new ExecutionException("Failed to read file " + inputFile + ".", e);
             } catch (CityGMLWriteException e) {
@@ -139,5 +153,28 @@ public class ReprojectCommand implements Command {
         }
 
         return CommandLine.ExitCode.OK;
+    }
+
+    private Path getHeightGrid() {
+        Path file = CityGMLTools.WORKING_DIR.resolve(heightGrid);
+        if (!Files.exists(file)) {
+            for (String directory : List.of("grids", "resources/grids")) {
+                Path includedFile = CityGMLTools.APP_HOME.resolve(directory).resolve(heightGrid);
+                if (Files.exists(includedFile)) {
+                    return includedFile;
+                }
+            }
+        }
+
+        return file;
+    }
+
+    @Override
+    public void preprocess(CommandLine commandLine) {
+        if (Stream.of(keepHeightValues, heightOffset != null, heightGrid != null).filter(v -> v).count() > 1) {
+            throw new CommandLine.ParameterException(commandLine,
+                    "Error: --keep-height-values, --height-offset and --height-grid are mutually exclusive " +
+                            "(specify only one)");
+        }
     }
 }

@@ -90,6 +90,9 @@ distributions.main.contents {
     into('lib') {
         from('resources/logging.properties')
     }
+    into('grids') {
+        from('resources/grids')
+    }
     from(file("$projectDir/build/tmp/dir")) {
         mkdir "$projectDir/build/tmp/dir/extensions"
     }

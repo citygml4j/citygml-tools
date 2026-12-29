@@ -5,6 +5,7 @@
 ### Added
 - Added `--height-precision` option to the `to-cityjson` command.
 - Added `--fix-ids` option to the `from-cityjson` command for replacing IDs that are not valid in CityGML.
+- Added `--height-grid` and `--height-offset` options and support for compound CRSs to the `reproject` command.
 
 ### Changed
 - **Breaking:** Java 21 is now the minimum required version for running citygml-tools.
@@ -14,6 +15,8 @@
 - The `subset` command now keeps city object groups with matching members when using `--bbox`, and rejects unknown type
   names.
 - The `clip-textures` command now only creates JPEG images from JPEG sources unless `--force-jpeg` is used.
+- The `reproject` command now stops if the source and target CRS use different height systems, unless
+  `--height-grid`, `--height-offset` or `--keep-height-values` is used. It also rotates implicit geometries to the target CRS.
 - CityGML output files now use `https` URLs for the default CityGML schema locations.
 
 ### Fixed
@@ -28,6 +31,9 @@
   overwriting input and output files. It now also warns about a missing CRS and invalid IDs.
 - Fixed the `clip-textures` command losing or overwriting texture images, breaking references to textures, and failing
   on images with transparency.
+- Fixed the `reproject` command writing wrong coordinates, heights, extents or CRS names in some cases, and ignoring the
+  `--force-lon-lat`, `--swap-axis-order` and `--lenient-transform` options. It now also warns about content that cannot be
+  transformed.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 
