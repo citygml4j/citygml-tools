@@ -107,7 +107,7 @@ public class StatsCommand implements Command {
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
 
             Statistics statistics = Statistics.of(inputFile);
-            StatisticsCollector collector = StatisticsCollector.of(statistics, helper.getCityGMLContext())
+            StatisticsCollector collector = StatisticsCollector.of(statistics, inputOptions.getEncoding(), helper.getCityGMLContext())
                     .computeEnvelope(computeEnvelope)
                     .onlyTopLevelFeatures(onlyTopLevelFeatures)
                     .generateObjectHierarchy(generateObjectHierarchy);
@@ -117,7 +117,7 @@ public class StatsCommand implements Command {
 
                 log.debug("Reading global appearances from input file.");
                 collector.withGlobalAppearances(GlobalObjectReader.onlyAppearances()
-                        .read(inputFile, helper.getCityGMLContext())
+                        .read(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext())
                         .getAppearances());
             }
 

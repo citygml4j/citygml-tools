@@ -29,7 +29,7 @@ public class FilterOptions implements Option {
 
     @CommandLine.Option(names = "--no-remove-group-members", negatable = true, defaultValue = "true",
             description = "Remove non-matching group members (default: ${DEFAULT-VALUE}).")
-    private boolean removeGroupMembers;
+    private boolean removeGroupMembers = true;
 
     public TypeNameOptions getTypeNameOptions() {
         return typeNameOptions;

@@ -20,6 +20,7 @@ import org.citygml4j.tools.util.CommandHelper;
 import org.citygml4j.tools.util.ExternalResourceCopier;
 import org.citygml4j.tools.util.GlobalObjectReader;
 import org.citygml4j.tools.util.GlobalObjects;
+import org.citygml4j.tools.util.RemovedReferenceTracker;
 import org.citygml4j.xml.reader.*;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLOutputFactory;
@@ -31,6 +32,7 @@ import javax.xml.namespace.QName;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @CommandLine.Command(name = "subset",
@@ -80,6 +82,9 @@ public class SubsetCommand implements Command {
             heading = "Filter options (single-subset mode only):%n")
     private FilterOptions filterOptions;
 
+    @CommandLine.Spec
+    private CommandLine.Model.CommandSpec spec;
+
     private final Logger log = Logger.getInstance();
     private final CommandHelper helper = CommandHelper.newInstance();
     private final String suffix = "__subset";
@@ -87,6 +92,8 @@ public class SubsetCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
+        validateTypeNames();
+
         List<InputFile> inputFiles = helper.getInputFiles(inputOptions, suffix + ".*");
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
@@ -103,7 +110,11 @@ public class SubsetCommand implements Command {
 
             log.debug("Reading global appearances, groups and implicit geometries from input file.");
             GlobalObjects globalObjects = GlobalObjectReader.defaults()
-                    .read(inputFile, helper.getCityGMLContext());
+                    .withGlobalGeometryReferences(true)
+                    .read(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
+
+            boolean readAll = !globalObjects.getAppearances().isEmpty()
+                    || !globalObjects.getGlobalGeometryReferences().isEmpty();
 
             List<SubsetContext> contexts;
             try (ExternalResourceCopier resourceCopier = ExternalResourceCopier.of(inputFile, outputFile);
@@ -123,8 +134,10 @@ public class SubsetCommand implements Command {
                     }
                 });
 
-                while (contexts.stream().anyMatch(SubsetContext::isCountWithinLimit) && reader.hasNext()) {
+                while ((readAll || contexts.stream().anyMatch(SubsetContext::isCountWithinLimit))
+                        && reader.hasNext()) {
                     AbstractFeature feature = reader.next();
+                    contexts.forEach(context -> context.addInput(feature));
                     boolean first = true;
 
                     for (SubsetContext context : contexts) {
@@ -135,8 +148,9 @@ public class SubsetCommand implements Command {
                     }
                 }
 
+                Set<Integer> usedGroups = new HashSet<>();
                 for (SubsetContext context : contexts) {
-                    context.postprocess(resourceCopier);
+                    context.postprocess(resourceCopier, usedGroups);
                     context.close();
                 }
             } catch (CityGMLReadException e) {
@@ -153,7 +167,15 @@ public class SubsetCommand implements Command {
                     context.getCounter().forEach((key, value) ->
                             log.debug(context.format(key + ": " + value)));
                 } else {
-                    log.debug(context.format("No top-level city objects satisfy the filter criteria."));
+                    log.info(context.format("No top-level city objects satisfy the filter criteria."));
+                }
+
+                Set<String> removedReferences = context.getRemovedReferences();
+                if (!removedReferences.isEmpty()) {
+                    log.warn(context.format("The output contains unresolvable references to " +
+                            removedReferences.size() + " removed geometry object(s) of other top-level city objects."));
+                    removedReferences.forEach(id ->
+                            log.debug(context.format("Removed but still referenced geometry: '" + id + "'.")));
                 }
             }
         }
@@ -186,22 +208,39 @@ public class SubsetCommand implements Command {
             CityGMLChunkWriter writer = helper.createCityGMLChunkWriter(out, targetFile, outputOptions)
                     .withCityModelInfo(cityModelInfo);
 
-            contexts.add(SubsetContext.of(group, i + 1, filter, targetFile, writer));
+            contexts.add(SubsetContext.of(group, i + 1, filter, targetFile, writer,
+                    new RemovedReferenceTracker(globalObjects.getGlobalGeometryReferences())));
         }
 
         return contexts;
     }
 
     private OutputFile getOutputFile(OutputFile outputFile, GroupCommand group, int index) {
-        if (DEFAULT_GROUP_NAME.equals(group.getName())) {
+        if (DEFAULT_GROUP_NAME.equals(group.getName()) || outputFile.isTemporary()) {
             return outputFile;
         }
 
-        String suffix = group.getName() != null ?
+        String filename = FileHelper.appendFileNameSuffix(outputFile.getFile(), "_" + getGroupSuffix(group, index));
+        return OutputFile.of(outputFile.getFile().resolveSibling(filename));
+    }
+
+    private String getGroupSuffix(GroupCommand group, int index) {
+        return group.getName() != null ?
                 group.getName() :
                 String.valueOf(index + 1);
-        String filename = FileHelper.appendFileNameSuffix(outputFile.getFile(), "_" + suffix);
-        return OutputFile.of(outputFile.getFile().resolveSibling(filename));
+    }
+
+    private void validateTypeNames() throws ExecutionException {
+        for (GroupCommand group : filterGroups) {
+            TypeNameOptions typeNameOptions = group.getFilterOptions().getTypeNameOptions();
+            if (typeNameOptions != null) {
+                List<String> unknown = typeNameOptions.getUnknownTypeNames(helper.getCityGMLContext());
+                if (!unknown.isEmpty()) {
+                    throw new CommandLine.ParameterException(spec.commandLine(),
+                            "Error: Unknown type name(s): '" + String.join("', '", unknown) + "'");
+                }
+            }
+        }
     }
 
     @Override
@@ -221,10 +260,12 @@ public class SubsetCommand implements Command {
         }
 
         Set<String> names = new HashSet<>(groups.size());
-        for (GroupCommand group : groups) {
-            if (group.getName() != null && !names.add(group.getName())) {
+        for (int i = 0; i < groups.size(); i++) {
+            String suffix = getGroupSuffix(groups.get(i), i);
+            if (!names.add(suffix.toLowerCase(Locale.ROOT))) {
                 throw new CommandLine.ParameterException(commandLine,
-                        "Error: Group names must be unique but '" + group.getName() + "' is used more than once.");
+                        "Error: Group names must be unique (ignoring case) but '" + suffix + "' is used more " +
+                                "than once. The name of an unnamed group is its index, starting at 1.");
             }
         }
 

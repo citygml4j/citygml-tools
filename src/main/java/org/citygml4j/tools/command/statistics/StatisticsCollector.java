@@ -34,6 +34,7 @@ import java.util.regex.Matcher;
 
 public class StatisticsCollector {
     private final Statistics statistics;
+    private final String encoding;
     private final CityGMLContext context;
     private final StatisticsWalker statisticsWalker = new StatisticsWalker();
     private final Deque<FeatureInfo> featureInfos = new ArrayDeque<>();
@@ -47,13 +48,14 @@ public class StatisticsCollector {
     private List<Appearance> globalAppearances;
     private Map<String, AbstractGeometry> templates;
 
-    private StatisticsCollector(Statistics statistics, CityGMLContext context) {
+    private StatisticsCollector(Statistics statistics, String encoding, CityGMLContext context) {
         this.statistics = statistics;
+        this.encoding = encoding;
         this.context = context;
     }
 
-    public static StatisticsCollector of(Statistics statistics, CityGMLContext context) {
-        return new StatisticsCollector(statistics, context);
+    public static StatisticsCollector of(Statistics statistics, String encoding, CityGMLContext context) {
+        return new StatisticsCollector(statistics, encoding, context);
     }
 
     public StatisticsCollector computeEnvelope(boolean computeEnvelope) {
@@ -251,7 +253,7 @@ public class StatisticsCollector {
     private void lazyLoadTemplates() throws ExecutionException {
         Logger.getInstance().debug("Reading implicit geometries from input file.");
         templates = GlobalObjectReader.onlyImplicitGeometries()
-                .read(statistics.getFile(), context)
+                .read(statistics.getFile(), encoding, context)
                 .getTemplateGeometries();
     }
 

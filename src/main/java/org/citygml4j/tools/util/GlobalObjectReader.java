@@ -67,10 +67,10 @@ public class GlobalObjectReader {
         return this;
     }
 
-    public GlobalObjects read(InputFile file, CityGMLContext context) throws ExecutionException {
+    public GlobalObjects read(InputFile file, String encoding, CityGMLContext context) throws ExecutionException {
         try {
             GlobalObjects globalObjects = new GlobalObjects();
-            try (CityGMLReader reader = createReader(file, context)) {
+            try (CityGMLReader reader = createReader(file, encoding, context)) {
                 while (reader.hasNext()) {
                     AbstractFeature feature = reader.next();
                     if (withGlobalGeometryReferences) {
@@ -110,13 +110,13 @@ public class GlobalObjectReader {
         }
     }
 
-    private CityGMLReader createReader(InputFile file, CityGMLContext context) throws ExecutionException {
+    private CityGMLReader createReader(InputFile file, String encoding, CityGMLContext context) throws ExecutionException {
         try {
             CityGMLInputFactory in = context.createCityGMLInputFactory()
                     .withChunking(ChunkOptions.defaults())
                     .withIdCreator(new IdCreator());
 
-            CityGMLReader reader = in.createCityGMLReader(file.getFile());
+            CityGMLReader reader = in.createCityGMLReader(file.getFile(), encoding);
             if (!types.contains(GlobalObjectType.IMPLICIT_GEOMETRY)) {
                 Set<String> localNames = new HashSet<>();
                 if (types.contains(GlobalObjectType.APPEARANCE)) {

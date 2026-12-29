@@ -7,6 +7,8 @@
 - **Breaking:** The `merge` command now names the default resource directories after the output file, for example
   `city_textures` instead of `merged_textures`. It also writes the combined extent by default if all input files have an
   extent with the same CRS.
+- The `subset` command now keeps city object groups with matching members when using `--bbox`, and rejects unknown type
+  names.
 - CityGML output files now use `https` URLs for the default CityGML schema locations.
 - Updated citygml4j to 4.0.2, GeoTools to 35.3, Saxon-HE to 13.1, and Woodstox to 7.3.0.
 
@@ -15,6 +17,8 @@
 - Fixed a `NullPointerException` in the `upgrade`, `subset` and `merge` commands.
 - Fixed the `merge` command losing the CRS, overwriting input and resource files, breaking external references, and
   ignoring the `--library-objects` and `--point-files` options.
+- Fixed several issues of the `subset` command with the `--overwrite`, `--bbox`, `--limit` and `--duplicate-mode` options.
+- Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 
 ## [2.5.0] - 2026-04-19

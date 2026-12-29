@@ -3,32 +3,31 @@
  * Copyright Claus Nagel <claus.nagel@gmail.com>
  */
 
-package org.citygml4j.tools.command.lod;
+package org.citygml4j.tools.util;
 
 import org.citygml4j.core.model.core.AbstractFeature;
-import org.citygml4j.tools.util.GeometryReferenceCollector;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 
-class RemovedReferenceTracker {
+public class RemovedReferenceTracker {
     private final Set<String> globalReferences;
     private final Set<String> inputIds = new HashSet<>();
     private final Set<String> outputIds = new HashSet<>();
     private final Set<String> outputReferences = new HashSet<>();
 
-    RemovedReferenceTracker(Set<String> globalReferences) {
+    public RemovedReferenceTracker(Set<String> globalReferences) {
         this.globalReferences = globalReferences;
     }
 
-    void addInput(AbstractFeature feature) {
+    public void addInput(AbstractFeature feature) {
         if (!globalReferences.isEmpty()) {
             addGlobalReferences(GeometryReferenceCollector.of(feature).getGeometryIds(), inputIds);
         }
     }
 
-    void addOutput(AbstractFeature feature) {
+    public void addOutput(AbstractFeature feature) {
         if (!globalReferences.isEmpty()) {
             GeometryReferenceCollector collector = GeometryReferenceCollector.of(feature);
             addGlobalReferences(collector.getGeometryIds(), outputIds);
@@ -36,7 +35,7 @@ class RemovedReferenceTracker {
         }
     }
 
-    Set<String> getRemovedReferences() {
+    public Set<String> getRemovedReferences() {
         Set<String> references = new TreeSet<>(outputReferences);
         references.retainAll(inputIds);
         references.removeAll(outputIds);

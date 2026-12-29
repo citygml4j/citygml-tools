@@ -83,7 +83,7 @@ public class ChangeHeightCommand implements Command {
 
             log.debug("Reading implicit geometries from input file.");
             heightChanger.withTemplateGeometries(GlobalObjectReader.onlyImplicitGeometries()
-                    .read(inputFile, helper.getCityGMLContext())
+                    .read(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext())
                     .getTemplateGeometries());
 
             try (CityGMLReader reader = helper.createCityGMLReader(in, inputFile, inputOptions);

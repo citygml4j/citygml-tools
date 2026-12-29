@@ -9,6 +9,8 @@ import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.command.Command;
 import picocli.CommandLine;
 
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.Objects;
 
 @CommandLine.Command(name = "group",
@@ -48,6 +50,19 @@ public class GroupCommand implements Command {
         if (name != null && name.isBlank()) {
             throw new CommandLine.ParameterException(commandLine,
                     "Error: The group --name cannot be blank");
+        } else if (name != null && !isValidFileName(name)) {
+            throw new CommandLine.ParameterException(commandLine,
+                    "Error: The group --name must be usable in a file name but was '" + name + "'");
+        }
+    }
+
+    private boolean isValidFileName(String name) {
+        try {
+            return !name.contains("/")
+                    && !name.contains("\\")
+                    && Path.of("_" + name).getNameCount() == 1;
+        } catch (InvalidPathException e) {
+            return false;
         }
     }
 }

@@ -3,7 +3,7 @@
  * Copyright Claus Nagel <claus.nagel@gmail.com>
  */
 
-package org.citygml4j.tools.command.lod;
+package org.citygml4j.tools.util;
 
 import org.citygml4j.core.model.building.Building;
 import org.junit.jupiter.api.Test;

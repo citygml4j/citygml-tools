@@ -7,11 +7,13 @@ package org.citygml4j.tools.command.subset;
 
 import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.cityobjectgroup.CityObjectGroup;
+import org.citygml4j.core.model.cityobjectgroup.RoleProperty;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.util.AppearanceRemover;
 import org.citygml4j.tools.util.CityObjectGroupRemover;
+import org.citygml4j.tools.util.FeatureHelper;
 import org.citygml4j.tools.util.GlobalObjects;
 import org.citygml4j.tools.util.TemplateAssigner;
 import org.citygml4j.xml.CityGMLContext;
@@ -25,7 +27,9 @@ import java.util.*;
 
 public class Filter {
     private final SkippedFeatureProcessor skippedFeatureProcessor = new SkippedFeatureProcessor();
+    private final KeptMemberCollector keptMemberCollector = new KeptMemberCollector();
     private final Map<String, Integer> counter = new TreeMap<>();
+    private final Set<String> keptMembers = new HashSet<>();
 
     private AppearanceRemover appearanceRemover;
     private CityObjectGroupRemover groupRemover;
@@ -118,15 +122,7 @@ public class Filter {
     }
 
     public boolean filter(AbstractFeature feature, QName name, String prefix, boolean isFirst) {
-        boolean keep = true;
-        if (typeNames != null) {
-            keep = typeNames.contains(name);
-        }
-
-        if (keep && ids != null) {
-            keep = feature.getId() != null && ids.contains(feature.getId());
-        }
-
+        boolean keep = matchesTypeAndId(feature, name);
         if (keep && boundingBoxFilter != null) {
             if (templateAssigner != null) {
                 templateAssigner.resolveReferences(feature);
@@ -139,36 +135,46 @@ public class Filter {
             keep = !keep;
         }
 
-        if (keep && countOptions != null) {
-            if (index < countOptions.getStartIndex()) {
-                index++;
-                keep = false;
-            } else {
-                count++;
-            }
-
-            keep = keep && count <= countOptions.getLimit();
-        }
-
-        if (keep && duplicateMode == DuplicateMode.FIRST && !isFirst) {
-            keep = false;
-        }
-
-        if (keep) {
+        if (keep && isSelected(isFirst)) {
             if (templateAssigner != null) {
                 templateAssigner.assign(feature);
             }
 
+            if (boundingBoxFilter != null && groupRemover != null && groupRemover.hasCityObjectGroups()) {
+                feature.accept(keptMemberCollector);
+            }
+
             counter.merge(prefix + ":" + name.getLocalPart(), 1, Integer::sum);
+            return true;
         } else {
             feature.accept(skippedFeatureProcessor);
+            return false;
         }
-
-        return keep;
     }
 
-    public void postprocess() {
-        postprocessGroups();
+    private boolean matchesTypeAndId(AbstractFeature feature, QName name) {
+        return (typeNames == null || typeNames.contains(name))
+                && (ids == null || (feature.getId() != null && ids.contains(feature.getId())));
+    }
+
+    private boolean isSelected(boolean isFirst) {
+        if (duplicateMode == DuplicateMode.FIRST && !isFirst) {
+            return false;
+        } else if (countOptions == null) {
+            return true;
+        } else if (index < countOptions.getStartIndex()) {
+            index++;
+            return false;
+        } else if (count < countOptions.getLimit()) {
+            count++;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public void postprocess(Set<Integer> usedGroups) {
+        postprocessGroups(usedGroups);
         postprocessImplicitGeometries();
         if (appearanceRemover != null) {
             appearanceRemover.postprocess();
@@ -183,19 +189,88 @@ public class Filter {
         return appearanceRemover != null ? appearanceRemover.getAppearances() : List.of();
     }
 
-    private void postprocessGroups() {
+    private void postprocessGroups(Set<Integer> usedGroups) {
         if (groupRemover != null && groupRemover.hasCityObjectGroups()) {
-            QName name = getGroupName();
-            for (CityObjectGroup group : groupRemover.getCityObjectGroups()) {
-                if (group.isSetGroupMembers()) {
-                    if (!filter(group, name, "grp", true)) {
-                        group.setGroupMembers(null);
-                    }
+            List<CityObjectGroup> groups = groupRemover.getCityObjectGroups();
+            Set<CityObjectGroup> matches = getMatchingGroups(groups);
+            groups.stream()
+                    .filter(group -> !matches.contains(group))
+                    .forEach(this::removeGroup);
+
+            for (int i = 0; i < groups.size(); i++) {
+                CityObjectGroup group = groups.get(i);
+                if (!group.isSetGroupMembers() || !isSelected(!usedGroups.contains(i))) {
+                    removeGroup(group);
+                }
+            }
+
+            for (int i = 0; i < groups.size(); i++) {
+                if (groups.get(i).isSetGroupMembers()) {
+                    usedGroups.add(i);
+                    counter.merge("grp:CityObjectGroup", 1, Integer::sum);
                 }
             }
 
             groupRemover.postprocess();
         }
+    }
+
+    private Set<CityObjectGroup> getMatchingGroups(List<CityObjectGroup> groups) {
+        QName name = getGroupName();
+        Set<CityObjectGroup> matches = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<CityObjectGroup> candidates = new ArrayList<>();
+
+        for (CityObjectGroup group : groups) {
+            if (group.isSetGroupMembers()) {
+                boolean matchesTypeAndId = matchesTypeAndId(group, name);
+                if (boundingBoxFilter == null || !matchesTypeAndId) {
+                    if (matchesTypeAndId != invert) {
+                        addMatch(group, matches);
+                    }
+                } else if (!group.computeEnvelope().isEmpty() && boundingBoxFilter.filter(group) != invert) {
+                    addMatch(group, matches);
+                } else {
+                    candidates.add(group);
+                }
+            }
+        }
+
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (Iterator<CityObjectGroup> iterator = candidates.iterator(); iterator.hasNext(); ) {
+                CityObjectGroup group = iterator.next();
+                if (hasKeptMember(group)) {
+                    addMatch(group, matches);
+                    iterator.remove();
+                    changed = true;
+                }
+            }
+        }
+
+        return matches;
+    }
+
+    private void addMatch(CityObjectGroup group, Set<CityObjectGroup> matches) {
+        matches.add(group);
+        if (group.getId() != null) {
+            keptMembers.add(group.getId());
+        }
+    }
+
+    private boolean hasKeptMember(CityObjectGroup group) {
+        return group.getGroupMembers().stream()
+                .map(RoleProperty::getObject)
+                .filter(role -> role != null
+                        && role.getGroupMember() != null
+                        && role.getGroupMember().getHref() != null)
+                .map(role -> FeatureHelper.getIdFromReference(role.getGroupMember().getHref()))
+                .anyMatch(keptMembers::contains);
+    }
+
+    private void removeGroup(CityObjectGroup group) {
+        group.accept(skippedFeatureProcessor);
+        group.setGroupMembers(null);
     }
 
     private void postprocessImplicitGeometries() {
@@ -215,6 +290,17 @@ public class Filter {
         }
 
         return new QName(CityObjectGroupModule.v3_0.getNamespaceURI(), "CityObjectGroup");
+    }
+
+    private class KeptMemberCollector extends ObjectWalker {
+        @Override
+        public void visit(AbstractFeature feature) {
+            if (feature.getId() != null && groupRemover.isReferenced(feature.getId())) {
+                keptMembers.add(feature.getId());
+            }
+
+            super.visit(feature);
+        }
     }
 
     private class SkippedFeatureProcessor extends ObjectWalker {

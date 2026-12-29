@@ -8,6 +8,7 @@ package org.citygml4j.tools.command.subset;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.visitor.ObjectWalker;
+import org.citygml4j.tools.command.reproject.ReferenceSystem;
 import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.util.FeatureHelper;
 import org.citygml4j.xml.reader.FeatureInfo;
@@ -85,7 +86,10 @@ public class BoundingBoxFilter {
                 }
 
                 feature.accept(this);
-                return referenceSystems.size() <= 1;
+                return referenceSystems.stream()
+                        .map(ReferenceSystem::normalizeName)
+                        .distinct()
+                        .count() <= 1;
             } finally {
                 referenceSystems.clear();
             }
@@ -115,6 +119,11 @@ public class BoundingBoxFilter {
         public void visit(ImplicitGeometry implicitGeometry) {
             if (implicitGeometry.getReferencePoint() != null
                     && implicitGeometry.getReferencePoint().getObject() != null) {
+                implicitGeometry.getReferencePoint().getObject().accept(this);
+            }
+
+            if (implicitGeometry.getRelativeGeometry() != null
+                    && implicitGeometry.getRelativeGeometry().getObject() != null) {
                 implicitGeometry.getRelativeGeometry().getObject().accept(this);
             }
         }

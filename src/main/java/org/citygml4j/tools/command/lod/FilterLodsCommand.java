@@ -90,7 +90,7 @@ public class FilterLodsCommand implements Command {
             log.debug("Reading global appearances, groups and implicit geometries from input file.");
             GlobalObjects globalObjects = GlobalObjectReader.defaults()
                     .withGlobalGeometryReferences(true)
-                    .read(inputFile, helper.getCityGMLContext());
+                    .read(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
 
             LodFilter lodFilter = LodFilter.of(lods)
                     .withMode(mode)

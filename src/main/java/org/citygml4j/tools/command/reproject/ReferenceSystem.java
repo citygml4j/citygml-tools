@@ -10,6 +10,7 @@ import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.referencing.CRS;
 
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -65,6 +66,18 @@ public class ReferenceSystem {
             return referenceSystem;
         } catch (FactoryException e) {
             throw new ExecutionException("Failed to create CRS from '" + name + "'.", e);
+        }
+    }
+
+    public static String normalizeName(String name) {
+        Matcher matcher = CRS_SHORT.matcher(name);
+        if (matcher.matches()) {
+            String authority = matcher.group(1) != null ? matcher.group(1) : "EPSG";
+            return authority.toUpperCase(Locale.ROOT) + ":" + matcher.group(2);
+        } else if (matcher.usePattern(CRS_URL).matches() || matcher.usePattern(CRS_URN).matches()) {
+            return matcher.group(1).toUpperCase(Locale.ROOT) + ":" + matcher.group(3);
+        } else {
+            return name;
         }
     }
 

@@ -40,6 +40,10 @@ public class CityObjectGroupRemover {
         return !groups.isEmpty();
     }
 
+    public boolean isReferenced(String id) {
+        return groupMembers.containsKey(id);
+    }
+
     private void preprocess() {
         if (!groups.isEmpty()) {
             int capacity = Math.min(10, groups.size());

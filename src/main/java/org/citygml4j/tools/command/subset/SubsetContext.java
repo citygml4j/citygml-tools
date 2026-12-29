@@ -11,23 +11,27 @@ import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.util.ExternalResourceCopier;
+import org.citygml4j.tools.util.RemovedReferenceTracker;
 import org.citygml4j.xml.reader.CityGMLReader;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLWriteException;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 public class SubsetContext {
     private final Filter filter;
     private final OutputFile outputFile;
     private final CityGMLChunkWriter writer;
+    private final RemovedReferenceTracker referenceTracker;
     private final String logPrefix;
 
-    private SubsetContext(GroupCommand group, int index, Filter filter, OutputFile outputFile, CityGMLChunkWriter writer) {
+    private SubsetContext(GroupCommand group, int index, Filter filter, OutputFile outputFile, CityGMLChunkWriter writer, RemovedReferenceTracker referenceTracker) {
         this.filter = Objects.requireNonNull(filter, "The filter must not be null.");
         this.outputFile = Objects.requireNonNull(outputFile, "The output file must not be null.");
         this.writer = Objects.requireNonNull(writer, "The CityGML writer must not be null.");
+        this.referenceTracker = Objects.requireNonNull(referenceTracker, "The reference tracker must not be null.");
 
         if (SubsetCommand.DEFAULT_GROUP_NAME.equals(group.getName())) {
             logPrefix = null;
@@ -37,8 +41,8 @@ public class SubsetContext {
         }
     }
 
-    public static SubsetContext of(GroupCommand group, int index, Filter filter, OutputFile outputFile, CityGMLChunkWriter writer) {
-        return new SubsetContext(group, index, filter, outputFile, writer);
+    public static SubsetContext of(GroupCommand group, int index, Filter filter, OutputFile outputFile, CityGMLChunkWriter writer, RemovedReferenceTracker referenceTracker) {
+        return new SubsetContext(group, index, filter, outputFile, writer, referenceTracker);
     }
 
     public OutputFile getOutputFile() {
@@ -53,6 +57,14 @@ public class SubsetContext {
         return filter.getCounter();
     }
 
+    public Set<String> getRemovedReferences() {
+        return referenceTracker.getRemovedReferences();
+    }
+
+    public void addInput(AbstractFeature feature) {
+        referenceTracker.addInput(feature);
+    }
+
     public String format(String message) {
         return logPrefix != null ? logPrefix + message : message;
     }
@@ -63,6 +75,7 @@ public class SubsetContext {
 
     public void write(AbstractFeature feature, ExternalResourceCopier resourceCopier) throws ExecutionException {
         try {
+            referenceTracker.addOutput(feature);
             resourceCopier.process(feature);
             writer.writeMember(feature);
         } catch (CityGMLWriteException e) {
@@ -70,11 +83,13 @@ public class SubsetContext {
         }
     }
 
-    public void postprocess(ExternalResourceCopier resourceCopier) throws ExecutionException {
+    public void postprocess(ExternalResourceCopier resourceCopier, Set<Integer> usedGroups) throws ExecutionException {
         try {
-            filter.postprocess();
+            filter.getCityObjectGroups().forEach(referenceTracker::addInput);
+            filter.postprocess(usedGroups);
 
             for (CityObjectGroup group : filter.getCityObjectGroups()) {
+                referenceTracker.addOutput(group);
                 resourceCopier.process(group);
                 writer.writeMember(group);
             }

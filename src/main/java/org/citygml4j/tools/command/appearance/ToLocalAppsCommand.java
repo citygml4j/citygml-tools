@@ -78,7 +78,7 @@ public class ToLocalAppsCommand implements Command {
                 GlobalObjects globalObjects = GlobalObjectReader.of(
                                 GlobalObjectType.APPEARANCE,
                                 GlobalObjectType.IMPLICIT_GEOMETRY)
-                        .read(inputFile, helper.getCityGMLContext());
+                        .read(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
                 List<Appearance> appearances = globalObjects.getAppearances();
                 if (appearances.isEmpty()) {
                     log.info("The file does not contain global appearances. No action required.");
