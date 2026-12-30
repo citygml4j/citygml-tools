@@ -28,6 +28,7 @@ import java.util.Set;
 
 public class ExternalResourceCopier implements AutoCloseable {
     private final Logger log = Logger.getInstance();
+    private final InputFile inputFile;
     private final Path inputDir;
     private final Path basePath;
     private final Path outputDir;
@@ -38,6 +39,7 @@ public class ExternalResourceCopier implements AutoCloseable {
     private Exception exception;
 
     private ExternalResourceCopier(InputFile inputFile, OutputFile outputFile) {
+        this.inputFile = inputFile;
         inputDir = inputFile.getFile().getParent();
         basePath = inputFile.getBasePath();
         outputDir = outputFile.getFile().getParent();
@@ -77,6 +79,7 @@ public class ExternalResourceCopier implements AutoCloseable {
     private class Processor extends ObjectWalker {
         private final FileCopier fileCopier = new FileCopier();
         private final Set<String> copied = new HashSet<>();
+        private final MissingResources missing = new MissingResources();
 
         @Override
         public void visit(ParameterizedTexture texture) {
@@ -91,7 +94,7 @@ public class ExternalResourceCopier implements AutoCloseable {
                 String imageURI = texture.getImageURI();
                 texture.setImageURI(process(imageURI));
                 for (String worldFile : FileHelper.getWorldFiles(imageURI)) {
-                    process(worldFile);
+                    process(worldFile, true);
                 }
             }
         }
@@ -131,23 +134,36 @@ public class ExternalResourceCopier implements AutoCloseable {
                 fileCopier.close();
             } finally {
                 copied.clear();
+                missing.report(inputFile);
             }
         }
 
         private String process(String location) {
+            return process(location, false);
+        }
+
+        private String process(String location, boolean optional) {
             if (location != null && !location.isEmpty() && !FileHelper.isURL(location)) {
                 Path source = FileHelper.resolve(inputDir, location);
                 if (source == null) {
+                    if (!optional) {
+                        missing.add(location);
+                    }
+
                     return location;
                 } else if (source.startsWith(basePath)) {
                     Path target = outputDir.resolve(inputDir.relativize(source)).normalize();
-                    if (copied.add(source.toString()) && Files.exists(source)) {
-                        try {
-                            log.debug("Copying external resource " + source + " to " + target + ".");
-                            fileCopier.copy(source, target);
-                        } catch (Exception e) {
-                            shouldProcess = false;
-                            exception = e;
+                    if (copied.add(source.toString())) {
+                        if (Files.exists(source)) {
+                            try {
+                                log.debug("Copying external resource " + source + " to " + target + ".");
+                                fileCopier.copy(source, target);
+                            } catch (Exception e) {
+                                shouldProcess = false;
+                                exception = e;
+                            }
+                        } else if (!optional) {
+                            missing.add(location);
                         }
                     }
 

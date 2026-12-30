@@ -50,7 +50,7 @@ public class InputFiles {
 
     public InputFiles withFilter(Predicate<Path> filter) {
         if (filter != null) {
-            this.filter = filter;
+            this.filter = this.filter != null ? this.filter.and(filter) : filter;
         }
 
         return this;

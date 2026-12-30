@@ -10,8 +10,10 @@ import org.citygml4j.core.model.cityobjectgroup.CityObjectGroup;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.io.OutputFile;
+import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.util.ExternalResourceCopier;
 import org.citygml4j.tools.util.RemovedReferenceTracker;
+import org.citygml4j.tools.util.SkippedLod4Tracker;
 import org.citygml4j.xml.reader.CityGMLReader;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLWriteException;
@@ -21,17 +23,21 @@ import java.util.Objects;
 import java.util.Set;
 
 public class SubsetContext {
+    private final Logger log = Logger.getInstance();
     private final Filter filter;
     private final OutputFile outputFile;
     private final CityGMLChunkWriter writer;
     private final RemovedReferenceTracker referenceTracker;
+    private final SkippedLod4Tracker lod4Tracker;
     private final String logPrefix;
+    private boolean closed;
 
-    private SubsetContext(GroupCommand group, int index, Filter filter, OutputFile outputFile, CityGMLChunkWriter writer, RemovedReferenceTracker referenceTracker) {
+    private SubsetContext(GroupCommand group, int index, Filter filter, OutputFile outputFile, CityGMLChunkWriter writer, RemovedReferenceTracker referenceTracker, SkippedLod4Tracker lod4Tracker) {
         this.filter = Objects.requireNonNull(filter, "The filter must not be null.");
         this.outputFile = Objects.requireNonNull(outputFile, "The output file must not be null.");
         this.writer = Objects.requireNonNull(writer, "The CityGML writer must not be null.");
         this.referenceTracker = Objects.requireNonNull(referenceTracker, "The reference tracker must not be null.");
+        this.lod4Tracker = Objects.requireNonNull(lod4Tracker, "The LoD4 tracker must not be null.");
 
         if (SubsetCommand.DEFAULT_GROUP_NAME.equals(group.getName())) {
             logPrefix = null;
@@ -41,8 +47,8 @@ public class SubsetContext {
         }
     }
 
-    public static SubsetContext of(GroupCommand group, int index, Filter filter, OutputFile outputFile, CityGMLChunkWriter writer, RemovedReferenceTracker referenceTracker) {
-        return new SubsetContext(group, index, filter, outputFile, writer, referenceTracker);
+    public static SubsetContext of(GroupCommand group, int index, Filter filter, OutputFile outputFile, CityGMLChunkWriter writer, RemovedReferenceTracker referenceTracker, SkippedLod4Tracker lod4Tracker) {
+        return new SubsetContext(group, index, filter, outputFile, writer, referenceTracker, lod4Tracker);
     }
 
     public OutputFile getOutputFile() {
@@ -61,6 +67,10 @@ public class SubsetContext {
         return referenceTracker.getRemovedReferences();
     }
 
+    public void reportSkippedLod4Geometries() {
+        lod4Tracker.report(this::format);
+    }
+
     public void addInput(AbstractFeature feature) {
         referenceTracker.addInput(feature);
     }
@@ -76,6 +86,7 @@ public class SubsetContext {
     public void write(AbstractFeature feature, ExternalResourceCopier resourceCopier) throws ExecutionException {
         try {
             referenceTracker.addOutput(feature);
+            lod4Tracker.add(feature);
             resourceCopier.process(feature);
             writer.writeMember(feature);
         } catch (CityGMLWriteException e) {
@@ -104,10 +115,21 @@ public class SubsetContext {
     }
 
     public void close() throws ExecutionException {
+        if (!closed) {
+            closed = true;
+            try {
+                writer.close();
+            } catch (CityGMLWriteException e) {
+                throw new ExecutionException("Failed to close file " + outputFile + ".", e);
+            }
+        }
+    }
+
+    public void closeQuietly() {
         try {
-            writer.close();
-        } catch (CityGMLWriteException e) {
-            throw new ExecutionException("Failed to close file " + outputFile + ".", e);
+            close();
+        } catch (ExecutionException e) {
+            log.debug(format(e.getMessage()));
         }
     }
 }

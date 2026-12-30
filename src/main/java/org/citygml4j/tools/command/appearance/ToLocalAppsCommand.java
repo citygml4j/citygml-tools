@@ -26,7 +26,9 @@ import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
 import picocli.CommandLine;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @CommandLine.Command(name = "to-local-apps",
@@ -55,7 +57,8 @@ public class ToLocalAppsCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        List<InputFile> inputFiles = helper.getInputFiles(inputOptions, suffix);
+        Map<InputFile, OutputFile> files = helper.getFiles(inputOptions, suffix, outputOptions, overwriteOptions);
+        List<InputFile> inputFiles = new ArrayList<>(files.keySet());
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
         }
@@ -65,9 +68,11 @@ public class ToLocalAppsCommand implements Command {
 
         for (int i = 0; i < inputFiles.size(); i++) {
             InputFile inputFile = inputFiles.get(i);
-            OutputFile outputFile = helper.getOutputFile(inputFile, suffix, outputOptions, overwriteOptions);
+            OutputFile outputFile = files.get(inputFile);
 
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
+
+            SkippedLod4Tracker lod4Tracker = new SkippedLod4Tracker(out);
 
             try (CityGMLReader reader = helper.createSkippingCityGMLReader(in, inputFile, inputOptions, "Appearance");
                  ExternalResourceCopier resourceCopier = ExternalResourceCopier.of(inputFile, outputFile)) {
@@ -106,6 +111,7 @@ public class ToLocalAppsCommand implements Command {
                     while (reader.hasNext()) {
                         AbstractFeature feature = reader.next();
                         converter.convertGlobalAppearance(feature);
+                        lod4Tracker.add(feature);
                         resourceCopier.process(feature);
                         writer.writeMember(feature);
                     }
@@ -128,6 +134,8 @@ public class ToLocalAppsCommand implements Command {
             } catch (CityGMLWriteException e) {
                 throw new ExecutionException("Failed to write file " + outputFile + ".", e);
             }
+
+            lod4Tracker.report();
 
             if (outputFile.isTemporary()) {
                 helper.replaceInputFile(inputFile, outputFile);

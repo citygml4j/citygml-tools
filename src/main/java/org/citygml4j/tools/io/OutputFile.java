@@ -5,10 +5,9 @@
 
 package org.citygml4j.tools.io;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.UUID;
 
 public class OutputFile {
     private final Path file;
@@ -23,8 +22,8 @@ public class OutputFile {
         return new OutputFile(file, false);
     }
 
-    public static OutputFile temp(String prefix, String suffix) throws IOException {
-        Path file = Files.createTempFile(prefix, suffix);
+    public static OutputFile temp(Path directory) {
+        Path file = directory.resolve("citygml-tools-" + UUID.randomUUID() + ".tmp");
         file.toFile().deleteOnExit();
         return new OutputFile(file, true);
     }

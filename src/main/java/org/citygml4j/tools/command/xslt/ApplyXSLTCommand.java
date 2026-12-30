@@ -18,6 +18,7 @@ import org.citygml4j.tools.option.InputOptions;
 import org.citygml4j.tools.option.OverwriteInputOptions;
 import org.citygml4j.tools.util.CommandHelper;
 import org.citygml4j.tools.util.ExternalResourceCopier;
+import org.citygml4j.tools.util.SkippedLod4Tracker;
 import org.citygml4j.xml.reader.ChunkOptions;
 import org.citygml4j.xml.reader.CityGMLInputFactory;
 import org.citygml4j.xml.reader.CityGMLReadException;
@@ -35,8 +36,10 @@ import javax.xml.transform.TransformerException;
 import javax.xml.transform.sax.SAXTransformerFactory;
 import javax.xml.transform.stream.StreamSource;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 @CommandLine.Command(name = "apply-xslt",
         description = "Transform city objects based on XSLT stylesheets.")
@@ -64,7 +67,8 @@ public class ApplyXSLTCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        List<InputFile> inputFiles = helper.getInputFiles(inputOptions, suffix);
+        Map<InputFile, OutputFile> files = helper.getFiles(inputOptions, suffix, outputOptions, overwriteOptions);
+        List<InputFile> inputFiles = new ArrayList<>(files.keySet());
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
         }
@@ -82,9 +86,11 @@ public class ApplyXSLTCommand implements Command {
 
         for (int i = 0; i < inputFiles.size(); i++) {
             InputFile inputFile = inputFiles.get(i);
-            OutputFile outputFile = helper.getOutputFile(inputFile, suffix, outputOptions, overwriteOptions);
+            OutputFile outputFile = files.get(inputFile);
 
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
+
+            SkippedLod4Tracker lod4Tracker = new SkippedLod4Tracker(out);
 
             try (CityGMLReader reader = helper.createCityGMLReader(in, inputFile, inputOptions);
                  ExternalResourceCopier resourceCopier = ExternalResourceCopier.of(inputFile, outputFile)) {
@@ -103,6 +109,7 @@ public class ApplyXSLTCommand implements Command {
                     log.debug("Reading and transforming city objects using the specified XSLT stylesheets.");
                     while (reader.hasNext()) {
                         AbstractFeature feature = reader.next();
+                        lod4Tracker.add(feature);
                         resourceCopier.process(feature);
                         writer.writeMember(feature);
                     }
@@ -115,6 +122,8 @@ public class ApplyXSLTCommand implements Command {
                         "Failed to transform city objects: " + cause.getMessageAndLocation() :
                         "Failed to write file " + outputFile + ".", e);
             }
+
+            lod4Tracker.report();
 
             if (outputFile.isTemporary()) {
                 helper.replaceInputFile(inputFile, outputFile);

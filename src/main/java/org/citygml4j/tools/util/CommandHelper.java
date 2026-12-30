@@ -45,6 +45,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 public class CommandHelper {
@@ -242,12 +243,28 @@ public class CommandHelper {
     }
 
     public List<InputFile> getInputFiles(InputOptions options, String suffix) throws ExecutionException {
+        return getInputFiles(createInputFiles(options, suffix));
+    }
+
+    private InputFiles createInputFiles(InputOptions options, String suffix) {
         Pattern suffixPattern = Pattern.compile("(" + suffix + ")$");
-        return getInputFiles(InputFiles.of(options.getFile())
+        return InputFiles.of(options.getFile())
                 .withFilter(path -> {
                     String fileName = FileHelper.stripFileExtension(path);
                     return !suffixPattern.matcher(fileName).find();
-                }));
+                });
+    }
+
+    public Map<InputFile, OutputFile> getFiles(InputOptions options, String suffix, CityGMLOutputOptions outputOptions, OverwriteInputOptions overwriteOptions) throws ExecutionException {
+        return new FileMapper(this).getFiles(createInputFiles(options, suffix),
+                file -> getOutputFile(file, suffix, outputOptions, overwriteOptions));
+    }
+
+    public Map<InputFile, OutputFile> getFiles(InputOptions options, String suffix, CityGMLOutputOptions outputOptions, OverwriteInputOptions overwriteOptions, Function<OutputFile, List<OutputFile>> splitter) throws ExecutionException {
+        return new FileMapper(this)
+                .withSplitter(splitter)
+                .getFiles(createInputFiles(options, suffix + ".*"),
+                        file -> getOutputFile(file, suffix, outputOptions, overwriteOptions));
     }
 
     public List<InputFile> getInputFiles(InputFiles builder) throws ExecutionException {
@@ -262,22 +279,22 @@ public class CommandHelper {
         return inputFiles;
     }
 
-    public Path getOutputDirectory(InputFile file, CityGMLOutputOptions outputOptions) throws ExecutionException {
+    public Path getOutputDirectory(InputFile file, CityGMLOutputOptions outputOptions) {
         return getOutputDirectory(file, outputOptions.getOutputDirectory());
     }
 
-    public Path getOutputDirectory(InputFile file, CityJSONOutputOptions outputOptions) throws ExecutionException {
+    public Path getOutputDirectory(InputFile file, CityJSONOutputOptions outputOptions) {
         return getOutputDirectory(file, outputOptions.getOutputDirectory());
     }
 
-    private Path getOutputDirectory(InputFile file, Path outputDir) throws ExecutionException {
+    private Path getOutputDirectory(InputFile file, Path outputDir) {
         if (outputDir == null || outputDir.equals(file.getBasePath())) {
             return file.getFile().getParent();
         } else if (!file.getBasePath().equals(file.getFile().getParent())) {
             outputDir = outputDir.resolve(file.getBasePath().relativize(file.getFile().getParent()));
         }
 
-        return getOrCreateOutputDirectory(outputDir);
+        return outputDir;
     }
 
     public Path getOrCreateOutputDirectory(Path outputDir) throws ExecutionException {
@@ -292,17 +309,13 @@ public class CommandHelper {
         return outputDir;
     }
 
-    public OutputFile getOutputFile(InputFile file, String suffix, CityGMLOutputOptions outputOptions, OverwriteInputOptions overwriteInputOptions) throws ExecutionException {
+    public OutputFile getOutputFile(InputFile file, String suffix, CityGMLOutputOptions outputOptions, OverwriteInputOptions overwriteInputOptions) {
         if (outputOptions.getOutputDirectory() != null
                 && !outputOptions.getOutputDirectory().equals(file.getBasePath())) {
             return OutputFile.of(getOutputDirectory(file, outputOptions.getOutputDirectory())
                     .resolve(file.getFile().getFileName()));
         } else if (overwriteInputOptions.isOverwrite()) {
-            try {
-                return OutputFile.temp("citygml-tools-", "");
-            } catch (IOException e) {
-                throw new ExecutionException("Failed to create temporary output file.", e);
-            }
+            return OutputFile.temp(file.getFile().getParent());
         } else {
             return OutputFile.of(file.getFile()
                     .resolveSibling(FileHelper.appendFileNameSuffix(file.getFile(), suffix)));
@@ -312,7 +325,7 @@ public class CommandHelper {
     public void replaceInputFile(InputFile targetFile, OutputFile sourceFile) throws ExecutionException {
         try {
             log.debug("Replacing input file with temporary output file.");
-            Files.move(sourceFile.getFile(), targetFile.getFile(), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(sourceFile.getFile(), targetFile.getFile(), StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
             throw new ExecutionException("Failed to replace input file.", e);
         }

@@ -21,6 +21,7 @@ import org.citygml4j.tools.util.ExternalResourceCopier;
 import org.citygml4j.tools.util.GlobalObjectReader;
 import org.citygml4j.tools.util.GlobalObjects;
 import org.citygml4j.tools.util.RemovedReferenceTracker;
+import org.citygml4j.tools.util.SkippedLod4Tracker;
 import org.citygml4j.xml.reader.*;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLOutputFactory;
@@ -33,7 +34,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 @CommandLine.Command(name = "subset",
         description = "Create subsets of top-level city objects.",
@@ -94,7 +97,9 @@ public class SubsetCommand implements Command {
     public Integer call() throws ExecutionException {
         validateTypeNames();
 
-        List<InputFile> inputFiles = helper.getInputFiles(inputOptions, suffix + ".*");
+        Map<InputFile, OutputFile> files = helper.getFiles(inputOptions, suffix, outputOptions, overwriteOptions,
+                this::getOutputFiles);
+        List<InputFile> inputFiles = new ArrayList<>(files.keySet());
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
         }
@@ -104,7 +109,7 @@ public class SubsetCommand implements Command {
 
         for (int i = 0; i < inputFiles.size(); i++) {
             InputFile inputFile = inputFiles.get(i);
-            OutputFile outputFile = helper.getOutputFile(inputFile, suffix, outputOptions, overwriteOptions);
+            OutputFile outputFile = files.get(inputFile);
 
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
 
@@ -116,7 +121,7 @@ public class SubsetCommand implements Command {
             boolean readAll = !globalObjects.getAppearances().isEmpty()
                     || !globalObjects.getGlobalGeometryReferences().isEmpty();
 
-            List<SubsetContext> contexts;
+            List<SubsetContext> contexts = new ArrayList<>();
             try (ExternalResourceCopier resourceCopier = ExternalResourceCopier.of(inputFile, outputFile);
                  CityGMLReader reader = helper.createSkippingCityGMLReader(in, inputFile, inputOptions,
                          "CityObjectGroup", "Appearance")) {
@@ -125,7 +130,7 @@ public class SubsetCommand implements Command {
                     helper.setCityGMLVersion(reader, out);
                 }
 
-                contexts = buildContexts(outputFile, globalObjects, cityModelInfo, out);
+                buildContexts(contexts, outputFile, globalObjects, cityModelInfo, out);
                 contexts.forEach(context -> {
                     if (context.getOutputFile().isTemporary()) {
                         log.debug(context.format("Writing temporary output file " + context.getOutputFile() + "."));
@@ -155,6 +160,8 @@ public class SubsetCommand implements Command {
                 }
             } catch (CityGMLReadException e) {
                 throw new ExecutionException("Failed to read file " + inputFile + ".", e);
+            } finally {
+                contexts.forEach(SubsetContext::closeQuietly);
             }
 
             if (contexts.size() == 1 && contexts.get(0).getOutputFile().isTemporary()) {
@@ -170,6 +177,8 @@ public class SubsetCommand implements Command {
                     log.info(context.format("No top-level city objects satisfy the filter criteria."));
                 }
 
+                context.reportSkippedLod4Geometries();
+
                 Set<String> removedReferences = context.getRemovedReferences();
                 if (!removedReferences.isEmpty()) {
                     log.warn(context.format("The output contains unresolvable references to " +
@@ -183,10 +192,9 @@ public class SubsetCommand implements Command {
         return CommandLine.ExitCode.OK;
     }
 
-    private List<SubsetContext> buildContexts(
-            OutputFile outputFile, GlobalObjects globalObjects, FeatureInfo cityModelInfo,
+    private void buildContexts(
+            List<SubsetContext> contexts, OutputFile outputFile, GlobalObjects globalObjects, FeatureInfo cityModelInfo,
             CityGMLOutputFactory out) throws ExecutionException {
-        List<SubsetContext> contexts = new ArrayList<>(filterGroups.size());
         Copier copier = CopierBuilder.newInstance()
                 .withSelfCopy(QName.class)
                 .build();
@@ -209,10 +217,15 @@ public class SubsetCommand implements Command {
                     .withCityModelInfo(cityModelInfo);
 
             contexts.add(SubsetContext.of(group, i + 1, filter, targetFile, writer,
-                    new RemovedReferenceTracker(globalObjects.getGlobalGeometryReferences())));
+                    new RemovedReferenceTracker(globalObjects.getGlobalGeometryReferences()),
+                    new SkippedLod4Tracker(out)));
         }
+    }
 
-        return contexts;
+    private List<OutputFile> getOutputFiles(OutputFile outputFile) {
+        return IntStream.range(0, filterGroups.size())
+                .mapToObj(i -> getOutputFile(outputFile, filterGroups.get(i), i))
+                .toList();
     }
 
     private OutputFile getOutputFile(OutputFile outputFile, GroupCommand group, int index) {

@@ -9,6 +9,7 @@ import org.citygml4j.core.model.dynamizer.TabulatedFileTimeseries;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.tools.io.OutputFile;
+import org.citygml4j.tools.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -49,6 +50,24 @@ public class ExternalResourceCopierTest {
         }
 
         assertEquals("a\0b.csv", timeseries.getFileLocation());
+    }
+
+    @Test
+    void missingFilesAreReportedOnce() throws Exception {
+        int warnings = Logger.getInstance().getNumberOfWarnings();
+
+        try (ExternalResourceCopier copier = ExternalResourceCopier.of(
+                InputFile.of(tempDir.resolve("input.gml")),
+                OutputFile.of(tempDir.resolve("output/input.gml")))) {
+            for (String location : new String[]{"a.csv", "b.csv", "a.csv"}) {
+                TabulatedFileTimeseries timeseries = new TabulatedFileTimeseries();
+                timeseries.setFileLocation(location);
+                copier.process(timeseries);
+                assertEquals(location, timeseries.getFileLocation());
+            }
+        }
+
+        assertEquals(warnings + 1, Logger.getInstance().getNumberOfWarnings());
     }
 
     @Test

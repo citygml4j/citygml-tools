@@ -17,6 +17,7 @@ import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.option.CityGMLOutputVersion;
 import org.citygml4j.tools.util.CommandHelper;
+import org.citygml4j.tools.util.SkippedLod4Tracker;
 import org.citygml4j.xml.reader.*;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLOutputFactory;
@@ -109,6 +110,8 @@ public class MergeCommand implements Command {
         Metadata metadata = processMetadata(inputFiles, in);
         CityGMLOutputFactory out = helper.createCityGMLOutputFactory(metadata.version());
 
+        SkippedLod4Tracker lod4Tracker = new SkippedLod4Tracker(out);
+
         try (CityGMLChunkWriter writer = helper.createCityGMLChunkWriter(out, outputFile, outputEncoding, prettyPrint)
                 .withCityModelInfo(metadata.cityModel());
              MergeProcessor processor = MergeProcessor.of(outputFile)
@@ -131,6 +134,7 @@ public class MergeCommand implements Command {
                     while (reader.hasNext()) {
                         AbstractFeature feature = reader.next();
                         processor.process(feature, inputFile, topLevelIds);
+                        lod4Tracker.add(feature);
                         writer.writeMember(feature);
                     }
                 } catch (CityGMLReadException e) {
@@ -143,6 +147,7 @@ public class MergeCommand implements Command {
             throw new ExecutionException("Failed to write file " + outputFile + ".", e);
         }
 
+        lod4Tracker.report();
         return CommandLine.ExitCode.OK;
     }
 

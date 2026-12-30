@@ -68,7 +68,16 @@ public class FileHelper {
              FileOutputStream out = new FileOutputStream(target.toFile());
              FileChannel sourceChannel = in.getChannel();
              FileChannel targetChannel = out.getChannel()) {
-            sourceChannel.transferTo(0, sourceChannel.size(), targetChannel);
+            long size = sourceChannel.size();
+            long position = 0;
+            while (position < size) {
+                long transferred = sourceChannel.transferTo(position, size - position, targetChannel);
+                if (transferred <= 0) {
+                    throw new IOException("Failed to copy " + source + " completely.");
+                }
+
+                position += transferred;
+            }
         }
     }
 

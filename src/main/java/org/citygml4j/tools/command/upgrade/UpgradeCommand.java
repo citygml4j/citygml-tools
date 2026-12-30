@@ -28,7 +28,9 @@ import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
 import picocli.CommandLine;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @CommandLine.Command(name = "upgrade",
         description = "Upgrade CityGML files to version 3.0.")
@@ -74,7 +76,8 @@ public class UpgradeCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        List<InputFile> inputFiles = helper.getInputFiles(inputOptions, suffix);
+        Map<InputFile, OutputFile> files = helper.getFiles(inputOptions, suffix, outputOptions, overwriteOptions);
+        List<InputFile> inputFiles = new ArrayList<>(files.keySet());
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
         }
@@ -84,7 +87,7 @@ public class UpgradeCommand implements Command {
 
         for (int i = 0; i < inputFiles.size(); i++) {
             InputFile inputFile = inputFiles.get(i);
-            OutputFile outputFile = helper.getOutputFile(inputFile, suffix, outputOptions, overwriteOptions);
+            OutputFile outputFile = files.get(inputFile);
 
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
 

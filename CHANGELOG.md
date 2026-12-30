@@ -55,7 +55,11 @@
 - Fixed the `--schema` option of the `validate` and `stats` commands failing for URLs on Windows and ignoring schemas that
   cannot be read.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
-- Fixed random failures and missing timeseries files when copying external resources.
+- Fixed random failures, missing timeseries files and incomplete copies of files larger than 2 GB on Linux when copying
+  external resources. Missing files are now reported.
+- Fixed results of a previous run being processed again if the `--output` folder is inside the input folder.
+- Fixed possible loss of the input file if replacing it with `--overwrite` fails.
+- All commands now warn about LoD4 geometries that are lost when writing CityGML 3.0.
 
 ## [2.5.0] - 2026-04-19
 

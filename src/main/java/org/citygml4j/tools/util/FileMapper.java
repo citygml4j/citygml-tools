@@ -15,13 +15,23 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.Function;
 
 public class FileMapper {
     private final Logger log = Logger.getInstance();
     private final CommandHelper helper;
+    private Function<OutputFile, List<OutputFile>> splitter = List::of;
 
     public FileMapper(CommandHelper helper) {
         this.helper = helper;
+    }
+
+    public FileMapper withSplitter(Function<OutputFile, List<OutputFile>> splitter) {
+        if (splitter != null) {
+            this.splitter = splitter;
+        }
+
+        return this;
     }
 
     @FunctionalInterface
@@ -42,11 +52,13 @@ public class FileMapper {
         for (InputFile inputFile : inputFiles) {
             OutputFile outputFile = provider.getOutputFile(inputFile);
             files.put(inputFile, outputFile);
-            outputPaths.add(getRealPath(outputFile.getFile()));
+            if (!outputFile.isTemporary()) {
+                splitter.apply(outputFile).forEach(file -> outputPaths.add(getRealPath(file.getFile())));
+            }
         }
 
         for (InputFile inputFile : inputFiles) {
-            if (outputPaths.contains(getRealPath(inputFile.getFile()))) {
+            if (!outputPaths.isEmpty() && outputPaths.contains(getRealPath(inputFile.getFile()))) {
                 if (found.isEmpty()) {
                     throw new ExecutionException("The input file " + inputFile + " must not be used as output file.");
                 }
@@ -61,16 +73,26 @@ public class FileMapper {
         }
 
         checkOutputFiles(files);
+        for (OutputFile outputFile : files.values()) {
+            helper.getOrCreateOutputDirectory(outputFile.getFile().getParent());
+        }
+
         return files;
     }
 
     public void checkOutputFiles(Map<InputFile, OutputFile> files) throws ExecutionException {
         Map<Path, InputFile> sources = new HashMap<>();
         for (Map.Entry<InputFile, OutputFile> entry : files.entrySet()) {
-            InputFile other = sources.putIfAbsent(getRealPath(entry.getValue().getFile()), entry.getKey());
-            if (other != null) {
-                throw new ExecutionException("The input files " + other + " and " + entry.getKey() +
-                        " must not use the same output file " + entry.getValue() + ".");
+            if (entry.getValue().isTemporary()) {
+                continue;
+            }
+
+            for (OutputFile outputFile : splitter.apply(entry.getValue())) {
+                InputFile other = sources.putIfAbsent(getRealPath(outputFile.getFile()), entry.getKey());
+                if (other != null) {
+                    throw new ExecutionException("The input files " + other + " and " + entry.getKey() +
+                            " must not use the same output file " + outputFile + ".");
+                }
             }
         }
     }

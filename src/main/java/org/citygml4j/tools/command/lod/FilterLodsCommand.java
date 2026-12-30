@@ -5,12 +5,9 @@
 
 package org.citygml4j.tools.command.lod;
 
-import org.citygml4j.core.model.CityGMLVersion;
 import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.cityobjectgroup.CityObjectGroup;
-import org.citygml4j.core.model.common.GeometryInfo;
 import org.citygml4j.core.model.core.AbstractFeature;
-import org.citygml4j.core.model.deprecated.DeprecatedProperties;
 import org.citygml4j.core.util.reference.DefaultReferenceResolver;
 import org.citygml4j.core.util.reference.ResolveMode;
 import org.citygml4j.tools.ExecutionException;
@@ -30,13 +27,13 @@ import org.citygml4j.xml.reader.CityGMLReader;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
-import org.xmlobjects.gml.model.base.AbstractProperty;
 import org.xmlobjects.gml.util.reference.ReferenceResolver;
 import picocli.CommandLine;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
 
 @CommandLine.Command(name = "filter-lods",
         description = "Filter LoD representations of city objects.")
@@ -77,7 +74,8 @@ public class FilterLodsCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        List<InputFile> inputFiles = helper.getInputFiles(inputOptions, suffix);
+        Map<InputFile, OutputFile> files = helper.getFiles(inputOptions, suffix, outputOptions, overwriteOptions);
+        List<InputFile> inputFiles = new ArrayList<>(files.keySet());
         if (inputFiles.isEmpty()) {
             return CommandLine.ExitCode.OK;
         }
@@ -89,9 +87,11 @@ public class FilterLodsCommand implements Command {
 
         for (int i = 0; i < inputFiles.size(); i++) {
             InputFile inputFile = inputFiles.get(i);
-            OutputFile outputFile = helper.getOutputFile(inputFile, suffix, outputOptions, overwriteOptions);
+            OutputFile outputFile = files.get(inputFile);
 
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
+
+            SkippedLod4Tracker lod4Tracker = new SkippedLod4Tracker(out);
 
             log.debug("Reading global appearances, groups and implicit geometries from input file.");
             GlobalObjects globalObjects = GlobalObjectReader.defaults()
@@ -111,7 +111,6 @@ public class FilterLodsCommand implements Command {
 
             RemovedReferenceTracker referenceTracker = new RemovedReferenceTracker(
                     globalObjects.getGlobalGeometryReferences());
-            int skippedLod4Geometries = 0;
             boolean isEmpty = true;
 
             try (CityGMLReader reader = helper.createSkippingCityGMLReader(in, inputFile, inputOptions,
@@ -130,16 +129,12 @@ public class FilterLodsCommand implements Command {
                 try (CityGMLChunkWriter writer = helper.createCityGMLChunkWriter(out, outputFile, outputOptions)
                         .withCityModelInfo(helper.getFeatureInfo(reader))) {
                     log.debug("Reading city objects and filtering LoD representations.");
-                    boolean skipsLod4 = out.getVersion() == CityGMLVersion.v3_0;
                     while (reader.hasNext()) {
                         AbstractFeature feature = reader.next();
                         referenceResolver.resolveReferences(feature);
                         referenceTracker.addInput(feature);
                         if (lodFilter.filter(feature)) {
-                            if (skipsLod4) {
-                                skippedLod4Geometries += countLod4Geometries(feature);
-                            }
-
+                            lod4Tracker.add(feature);
                             referenceTracker.addOutput(feature);
                             resourceCopier.process(feature);
                             writer.writeMember(feature);
@@ -172,10 +167,7 @@ public class FilterLodsCommand implements Command {
                 log.info("No city objects remain after filtering the LoD representations.");
             }
 
-            if (skippedLod4Geometries > 0) {
-                log.warn("Skipped " + skippedLod4Geometries + " LoD4 geometry object(s) because CityGML 3.0 does " +
-                        "not support LoD4. Use the upgrade command with --use-lod4-as-lod3 to keep them as LoD3.");
-            }
+            lod4Tracker.report();
 
             Set<String> removedReferences = referenceTracker.getRemovedReferences();
             if (!removedReferences.isEmpty()) {
@@ -190,19 +182,6 @@ public class FilterLodsCommand implements Command {
         }
 
         return CommandLine.ExitCode.OK;
-    }
-
-    private int countLod4Geometries(AbstractFeature feature) {
-        GeometryInfo geometryInfo = feature.getGeometryInfo(true);
-        List<AbstractProperty<?>> geometries = Stream.<AbstractProperty<?>>concat(
-                        geometryInfo.getGeometries(4).stream(),
-                        geometryInfo.getImplicitGeometries(4).stream())
-                .filter(property -> property.getParent() instanceof DeprecatedProperties)
-                .toList();
-
-        geometries.forEach(property -> log.debug("Skipped LoD4 geometry of " +
-                FeatureHelper.getObjectSignature(property.getParent(AbstractFeature.class)) + "."));
-        return geometries.size();
     }
 
     @Override

@@ -21,6 +21,7 @@ import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.util.FeatureHelper;
+import org.citygml4j.tools.util.MissingResources;
 import org.citygml4j.xml.reader.FeatureInfo;
 import org.xmlobjects.gml.model.base.AbstractGML;
 import org.xmlobjects.gml.model.base.AbstractInlineOrByReferenceProperty;
@@ -35,10 +36,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 public class MergeProcessor implements AutoCloseable {
-    private static final int MAX_LISTED_RESOURCES = 5;
     private static final Pattern LOCATION_PATTERN = Pattern.compile("[#:/?]");
 
     private final Logger log = Logger.getInstance();
@@ -167,7 +166,7 @@ public class MergeProcessor implements AutoCloseable {
     private class Processor extends ObjectWalker implements AutoCloseable {
         private final FileCopier fileCopier = new FileCopier();
         private final Map<String, String> copied = new HashMap<>();
-        private final Set<String> missing = new LinkedHashSet<>();
+        private final MissingResources missing = new MissingResources();
         private final Map<String, String> idMappings = new HashMap<>();
         private final Map<Type, FileNameGenerator> generators = new EnumMap<>(Type.class);
 
@@ -283,15 +282,7 @@ public class MergeProcessor implements AutoCloseable {
 
         @Override
         public void reset() {
-            if (!missing.isEmpty()) {
-                log.warn("Failed to find " + missing.size() + " external resource(s) of " + inputFile +
-                        ". Keeping the original location: " + missing.stream()
-                        .limit(MAX_LISTED_RESOURCES)
-                        .collect(Collectors.joining(", ")) +
-                        (missing.size() > MAX_LISTED_RESOURCES ? ", ..." : "."));
-            }
-
-            missing.clear();
+            missing.report(inputFile);
             copied.clear();
             idMappings.clear();
             topLevelIds = null;
