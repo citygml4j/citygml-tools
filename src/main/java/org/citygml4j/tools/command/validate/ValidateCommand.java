@@ -12,7 +12,10 @@ import org.citygml4j.tools.logging.LogLevel;
 import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.option.InputOptions;
 import org.citygml4j.tools.util.CommandHelper;
+import org.citygml4j.tools.util.SchemaErrorHandler;
 import org.xml.sax.ErrorHandler;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xmlobjects.schema.SchemaHandler;
 import org.xmlobjects.schema.SchemaHandlerException;
@@ -21,12 +24,17 @@ import org.xmlobjects.stream.XMLReaderFactory;
 import picocli.CommandLine;
 
 import javax.xml.XMLConstants;
-import javax.xml.transform.stream.StreamSource;
+import javax.xml.transform.Source;
+import javax.xml.transform.sax.SAXSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 import javax.xml.validation.Validator;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -65,6 +73,8 @@ public class ValidateCommand implements Command {
         }
 
         ValidationErrorHandler errorHandler = new ValidationErrorHandler();
+        List<String> schemaLocations = null;
+        Schema schema = null;
         int invalid = 0;
 
         for (int i = 0; i < inputFiles.size(); i++) {
@@ -80,16 +90,21 @@ public class ValidateCommand implements Command {
                     .createReader(inputFile.getFile(), inputOptions.getEncoding())) {
                 reader.nextTag();
             } catch (Exception e) {
-                throw new ExecutionException("Failed to read file " + inputFile + ".", e);
+                log.warn("Failed to read schema locations from the root element: " + getRootMessage(e));
             }
 
-            try {
-                SchemaFactory schemaFactory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
-                Schema schema = schemaFactory.newSchema(schemaHandler.getSchemas());
+            try (InputStream stream = Files.newInputStream(inputFile.getFile())) {
+                Source[] sources = schemaHandler.getSchemas();
+                List<String> locations = Arrays.stream(sources).map(Source::getSystemId).toList();
+                if (!locations.equals(schemaLocations)) {
+                    schema = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI).newSchema(sources);
+                    schemaLocations = locations;
+                }
 
-                Validator validator = schema.newValidator();
-                validator.setErrorHandler(errorHandler);
-                validator.validate(new StreamSource(inputFile.getFile().toFile()));
+                InputSource source = new InputSource(stream);
+                source.setSystemId(inputFile.getFile().toFile().toURI().toASCIIString());
+                source.setEncoding(inputOptions.getEncoding());
+                validate(source, schema, errorHandler);
 
                 if (errorHandler.getErrors() == 0) {
                     log.info("The file is valid.");
@@ -98,7 +113,7 @@ public class ValidateCommand implements Command {
                     invalid++;
                 }
             } catch (Exception e) {
-                throw new ExecutionException("Failed to validate CityGML file.", e);
+                throw new ExecutionException("Failed to validate file " + inputFile + ".", e);
             } finally {
                 errorHandler.reset();
             }
@@ -113,40 +128,76 @@ public class ValidateCommand implements Command {
         }
     }
 
+    private void validate(InputSource source, Schema schema, ValidationErrorHandler errorHandler) throws SAXException, IOException {
+        Validator validator = schema.newValidator();
+        validator.setErrorHandler(errorHandler);
+        validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        validator.setProperty("jdk.xml.maxGeneralEntitySizeLimit", "0");
+        validator.setProperty("jdk.xml.totalEntitySizeLimit", "0");
+
+        try {
+            validator.validate(new SAXSource(source));
+        } catch (SAXParseException e) {
+            if (!errorHandler.hasFatalError()) {
+                errorHandler.fatalError(e);
+            }
+        }
+    }
+
+    private String getRootMessage(Throwable e) {
+        while (e.getCause() != null) {
+            e = e.getCause();
+        }
+
+        return e.getMessage();
+    }
+
     private class ValidationSchemaHandler extends SchemaHandler {
 
         ValidationSchemaHandler(SchemaHandler other) {
             copyFrom(other);
+            setErrorHandler(new SchemaErrorHandler());
         }
 
         @Override
-        public void parseSchema(String namespaceURI, String schemaLocation) throws SchemaHandlerException {
-            if (!getTargetNamespaces().contains(namespaceURI)) {
-                String uri;
-                try {
-                    uri = Paths.get(URI.create(schemaLocation)).toAbsolutePath().toString();
-                } catch (Exception e) {
-                    uri = schemaLocation;
-                }
-
-                log.debug("Reading external XML schema from " + uri + ".");
+        public void parseSchema(String namespaceURI, String schemaLocation) {
+            if (getTargetNamespaces().contains(namespaceURI)) {
+                return;
             }
 
-            super.parseSchema(namespaceURI, schemaLocation);
+            String uri;
+            try {
+                uri = Paths.get(URI.create(schemaLocation)).toAbsolutePath().toString();
+            } catch (Exception e) {
+                uri = schemaLocation;
+            }
+
+            log.debug("Reading external XML schema from " + uri + ".");
+            try {
+                super.parseSchema(namespaceURI, schemaLocation);
+            } catch (SchemaHandlerException e) {
+                log.warn("Failed to read external XML schema from " + uri + ": " + getRootMessage(e));
+            }
         }
     }
 
     private class ValidationErrorHandler implements ErrorHandler {
         private String location;
         private int errors;
+        private boolean fatalError;
 
         int getErrors() {
             return errors;
         }
 
+        boolean hasFatalError() {
+            return fatalError;
+        }
+
         void reset() {
             location = null;
             errors = 0;
+            fatalError = false;
         }
 
         @Override
@@ -161,6 +212,7 @@ public class ValidateCommand implements Command {
 
         @Override
         public void fatalError(SAXParseException exception) {
+            fatalError = true;
             reportError(exception, "Invalid content", LogLevel.ERROR);
         }
 

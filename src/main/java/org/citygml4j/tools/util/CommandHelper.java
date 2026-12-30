@@ -36,6 +36,7 @@ import org.citygml4j.xml.reader.*;
 import org.citygml4j.xml.writer.CityGMLChunkWriter;
 import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
+import org.xml.sax.ErrorHandler;
 import org.xmlobjects.schema.SchemaHandler;
 
 import javax.xml.XMLConstants;
@@ -47,6 +48,7 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 public class CommandHelper {
+    private static final Pattern URI_PATTERN = Pattern.compile("[a-zA-Z][a-zA-Z0-9+.-]+:.*");
     private final Logger log = Logger.getInstance();
     private final Set<String> outputDirs = new HashSet<>();
     private CityGMLContext cityGMLContext;
@@ -318,15 +320,27 @@ public class CommandHelper {
 
     public void loadSchemas(Set<String> schemas, SchemaHandler schemaHandler) throws ExecutionException {
         if (schemas != null) {
-            for (String schema : schemas) {
-                try {
-                    Path schemaFile = CityGMLTools.WORKING_DIR.resolve(schema).toAbsolutePath();
-                    log.debug("Reading additional XML schema from " + schemaFile + ".");
-                    schemaHandler.parseSchema(schema);
-                } catch (Exception e) {
-                    throw new ExecutionException("Failed to read XML schema from " + schema + ".", e);
+            ErrorHandler errorHandler = schemaHandler.getErrorHandler();
+            schemaHandler.setErrorHandler(new SchemaErrorHandler());
+            try {
+                for (String schema : schemas) {
+                    try {
+                        String location = getSchemaLocation(schema);
+                        log.debug("Reading additional XML schema from " + location + ".");
+                        schemaHandler.parseSchema(location);
+                    } catch (Exception e) {
+                        throw new ExecutionException("Failed to read XML schema from " + schema + ".", e);
+                    }
                 }
+            } finally {
+                schemaHandler.setErrorHandler(errorHandler);
             }
         }
+    }
+
+    private String getSchemaLocation(String schema) {
+        return URI_PATTERN.matcher(schema).matches() ?
+                schema :
+                CityGMLTools.WORKING_DIR.resolve(schema).normalize().toFile().toURI().toString();
     }
 }

@@ -48,6 +48,10 @@
   It now also warns about geometries that are skipped.
 - Fixed the `filter-lods` command not filtering raster reliefs and LoD4 terrain intersection curves, and losing city
   object groups without members. It now also warns about LoD4 geometries that CityGML 3.0 does not support.
+- Fixed the `validate` command stopping at files that are not well-formed, failing on large files with Java 24 or higher,
+  and ignoring the `--input-encoding` option.
+- Fixed the `--schema` option of the `validate` and `stats` commands failing for URLs on Windows and ignoring schemas that
+  cannot be read.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 
