@@ -5,6 +5,7 @@
 ### Added
 - Added `--height-precision` option to the `to-cityjson` command.
 - Added `--fix-ids` option to the `from-cityjson` command for replacing IDs that are not valid in CityGML.
+- The `--lod` option of the `filter-lods` command is now optional for the modes `minimum` and `maximum`.
 - Added `--height-grid` and `--height-offset` options and support for compound CRSs to the `reproject` command.
 
 ### Changed
@@ -45,6 +46,8 @@
   the appearances of implicit geometries, and overwriting reports.
 - Fixed the `upgrade` command losing appearances of geometries shared between city objects and leaving broken references.
   It now also warns about geometries that are skipped.
+- Fixed the `filter-lods` command not filtering raster reliefs and LoD4 terrain intersection curves, and losing city
+  object groups without members. It now also warns about LoD4 geometries that CityGML 3.0 does not support.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 

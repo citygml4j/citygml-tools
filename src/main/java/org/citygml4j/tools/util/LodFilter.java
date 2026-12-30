@@ -10,6 +10,7 @@ import org.citygml4j.core.model.cityobjectgroup.CityObjectGroup;
 import org.citygml4j.core.model.common.GeometryInfo;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.ImplicitGeometry;
+import org.citygml4j.core.model.relief.RasterRelief;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.xmlobjects.gml.model.GMLObject;
 import org.xmlobjects.gml.model.base.AbstractProperty;
@@ -29,8 +30,10 @@ public class LodFilter {
     private Mode mode = Mode.KEEP;
     private FeatureMode featureMode = FeatureMode.DELETE_EMPTY_FEATURES;
     private boolean updateExtents;
+    private boolean filterRasterReliefs;
     private AppearanceRemover globalAppearanceRemover;
     private CityObjectGroupRemover groupRemover;
+    private Set<CityObjectGroup> emptyGroups = Collections.emptySet();
     private TemplateAssigner templateAssigner;
     private boolean assignTemplates = true;
 
@@ -93,6 +96,11 @@ public class LodFilter {
         return this;
     }
 
+    public LodFilter filterRasterReliefs(boolean filterRasterReliefs) {
+        this.filterRasterReliefs = filterRasterReliefs;
+        return this;
+    }
+
     public List<Appearance> getGlobalAppearances() {
         return globalAppearanceRemover != null ?
                 globalAppearanceRemover.getAppearances() :
@@ -117,6 +125,10 @@ public class LodFilter {
 
     public LodFilter withCityObjectGroups(List<CityObjectGroup> groups) {
         groupRemover = CityObjectGroupRemover.of(groups);
+        emptyGroups = Collections.newSetFromMap(new IdentityHashMap<>());
+        groups.stream()
+                .filter(group -> !group.isSetGroupMembers())
+                .forEach(emptyGroups::add);
         return this;
     }
 
@@ -144,13 +156,17 @@ public class LodFilter {
 
     private boolean filter(AbstractFeature feature, FeatureMode featureMode) {
         GeometryInfo geometryInfo = feature.getGeometryInfo(true);
-        boolean[] filter = createLodFilter(geometryInfo);
+        Map<Integer, List<AbstractProperty<?>>> rasterGrids = getRasterGrids(feature);
+        Set<Integer> availableLods = new HashSet<>(geometryInfo.getLods());
+        availableLods.addAll(rasterGrids.keySet());
+        boolean[] filter = createLodFilter(availableLods);
 
         List<AbstractProperty<?>> geometries = new ArrayList<>();
         for (int lod = 0; lod < filter.length; lod++) {
             if (filter[lod] ^ mode != Mode.REMOVE) {
                 geometries.addAll(geometryInfo.getGeometries(lod));
                 geometries.addAll(geometryInfo.getImplicitGeometries(lod));
+                geometries.addAll(rasterGrids.getOrDefault(lod, Collections.emptyList()));
             }
         }
 
@@ -216,7 +232,9 @@ public class LodFilter {
 
         if (empty && featureMode == FeatureMode.DELETE_EMPTY_FEATURES) {
             GeometryInfo geometryInfo = feature.getGeometryInfo(true);
-            if (!geometryInfo.hasLodGeometries() && !geometryInfo.hasLodImplicitGeometries()) {
+            if (!geometryInfo.hasLodGeometries()
+                    && !geometryInfo.hasLodImplicitGeometries()
+                    && getRasterGrids(feature).isEmpty()) {
                 if (feature.getParent() != null && feature.getParent().getParent() instanceof GMLObject parent) {
                     parent.unsetProperty(feature.getParent(), true);
                 }
@@ -276,7 +294,31 @@ public class LodFilter {
         }
     }
 
-    private boolean[] createLodFilter(GeometryInfo geometryInfo) {
+    private Map<Integer, List<AbstractProperty<?>>> getRasterGrids(AbstractFeature feature) {
+        if (!filterRasterReliefs) {
+            return Collections.emptyMap();
+        }
+
+        Map<Integer, List<AbstractProperty<?>>> grids = new HashMap<>();
+        feature.accept(new ObjectWalker() {
+            @Override
+            public void visit(RasterRelief rasterRelief) {
+                if (rasterRelief.getGrid() != null) {
+                    grids.computeIfAbsent(rasterRelief.getLod(), k -> new ArrayList<>()).add(rasterRelief.getGrid());
+                }
+
+                super.visit(rasterRelief);
+            }
+
+            @Override
+            public void visit(AbstractGeometry geometry) {
+            }
+        });
+
+        return grids;
+    }
+
+    private boolean[] createLodFilter(Set<Integer> availableLods) {
         if (mode == Mode.KEEP || mode == Mode.REMOVE) {
             return lods;
         } else {
@@ -284,7 +326,7 @@ public class LodFilter {
             int min = Integer.MAX_VALUE;
             int max = -Integer.MAX_VALUE;
 
-            for (int lod : geometryInfo.getLods()) {
+            for (int lod : availableLods) {
                 if (lod >= 0 && lod < lods.length && this.lods[lod]) {
                     min = Math.min(lod, min);
                     max = Math.max(lod, max);
@@ -307,7 +349,8 @@ public class LodFilter {
                 filter(group, FeatureMode.KEEP_TOP_LEVEL_FEATURE);
             }
 
-            groupRemover.postprocess();
+            groupRemover.getCityObjectGroups().removeIf(group -> !group.isSetGroupMembers()
+                    && !emptyGroups.contains(group));
         }
     }
 

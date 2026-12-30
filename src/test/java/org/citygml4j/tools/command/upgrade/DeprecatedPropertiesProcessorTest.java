@@ -94,6 +94,19 @@ public class DeprecatedPropertiesProcessorTest {
     }
 
     @Test
+    void lod4TerrainIntersectionCurveKeepsLod3() {
+        MultiCurveProperty curve = new MultiCurveProperty(new MultiCurve());
+        CityFurniture cityFurniture = new CityFurniture();
+        cityFurniture.setLod3MultiSurface(new MultiSurfaceProperty(new MultiSurface()));
+        cityFurniture.getDeprecatedProperties().setLod4TerrainIntersectionCurve(curve);
+
+        processLod4AsLod3(cityFurniture);
+
+        assertNotNull(cityFurniture.getLod3MultiSurface());
+        assertSame(curve, cityFurniture.getLod3TerrainIntersectionCurve());
+    }
+
+    @Test
     void lod4MultiSolidDoesNotOverwriteMultiSurface() {
         PlantCover plantCover = new PlantCover();
         MultiSurface multiSurface = new MultiSurface();

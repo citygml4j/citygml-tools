@@ -225,9 +225,21 @@ public class DeprecatedPropertiesProcessor {
 
     private boolean hasSupportedLod4Geometries(GeometryInfo geometryInfo) {
         return geometryInfo.getGeometries(4).stream()
-                .anyMatch(this::isSupportedLod4Geometry)
+                .anyMatch(property -> !isTerrainIntersectionCurve(property) && isSupportedLod4Geometry(property))
                 || geometryInfo.getImplicitGeometries(4).stream()
                 .anyMatch(property -> !(property.getParent(AbstractFeature.class) instanceof AbstractFillingSurface));
+    }
+
+    private boolean isTerrainIntersectionCurve(GeometryProperty<?> property) {
+        return property == switch (property.getParent()) {
+            case DeprecatedPropertiesOfAbstractBridge properties -> properties.getLod4TerrainIntersectionCurve();
+            case DeprecatedPropertiesOfAbstractBuilding properties -> properties.getLod4TerrainIntersectionCurve();
+            case DeprecatedPropertiesOfAbstractTunnel properties -> properties.getLod4TerrainIntersectionCurve();
+            case DeprecatedPropertiesOfBridgeConstructiveElement properties -> properties.getLod4TerrainIntersectionCurve();
+            case DeprecatedPropertiesOfCityFurniture properties -> properties.getLod4TerrainIntersectionCurve();
+            case DeprecatedPropertiesOfGenericOccupiedSpace properties -> properties.getLod4TerrainIntersectionCurve();
+            case null, default -> null;
+        };
     }
 
     private boolean isSupportedLod4Geometry(GeometryProperty<?> property) {
