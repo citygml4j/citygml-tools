@@ -47,13 +47,14 @@ public class DeprecatedPropertiesProcessorTest {
     }
 
     @Test
-    void unmappedLod1GeometryIsKept() {
+    void unsupportedLod1GeometryIsSkipped() {
         CityFurniture cityFurniture = new CityFurniture();
         cityFurniture.getDeprecatedProperties().setLod1Geometry(new GeometryProperty<>(new Solid()));
 
         processor.process(cityFurniture);
 
-        assertNotNull(cityFurniture.getDeprecatedProperties().getLod1Geometry());
+        assertNull(cityFurniture.getDeprecatedProperties().getLod1Geometry());
+        assertEquals(1, processor.getSkippedGeometryTracker().getCount(SkippedGeometryTracker.Reason.UNSUPPORTED));
         assertFalse(cityFurniture.isSetBoundaries());
     }
 

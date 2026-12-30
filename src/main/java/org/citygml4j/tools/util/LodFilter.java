@@ -32,6 +32,7 @@ public class LodFilter {
     private AppearanceRemover globalAppearanceRemover;
     private CityObjectGroupRemover groupRemover;
     private TemplateAssigner templateAssigner;
+    private boolean assignTemplates = true;
 
     public enum Mode {
         KEEP,
@@ -124,6 +125,19 @@ public class LodFilter {
         return this;
     }
 
+    public LodFilter assignTemplates(boolean assignTemplates) {
+        this.assignTemplates = assignTemplates;
+        return this;
+    }
+
+    public void removeGeometries(AbstractFeature feature, List<AbstractProperty<?>> geometries) {
+        if (!geometries.isEmpty()) {
+            removeGeometries(geometries, new FeatureInfo(), FeatureMode.KEEP_EMPTY_FEATURES);
+            new ReferencedGeometryKeeper().process(feature);
+            removeAppearances(geometries, false, feature);
+        }
+    }
+
     public boolean filter(AbstractFeature feature) {
         return filter(feature, featureMode);
     }
@@ -156,7 +170,7 @@ public class LodFilter {
             }
         }
 
-        if (!remove && templateAssigner != null) {
+        if (!remove && assignTemplates && templateAssigner != null) {
             templateAssigner.assign(feature);
         }
 

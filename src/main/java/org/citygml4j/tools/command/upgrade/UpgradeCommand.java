@@ -99,7 +99,7 @@ public class UpgradeCommand implements Command {
                         .createCityObjectRelations(createCityObjectRelations);
 
                 log.debug("Reading global objects from input file.");
-                processor.readGlobalObjects(inputFile, helper.getCityGMLContext());
+                processor.readGlobalObjects(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
 
                 if (outputFile.isTemporary()) {
                     log.debug("Writing temporary output file " + outputFile + ".");
@@ -134,6 +134,7 @@ public class UpgradeCommand implements Command {
                 }
 
                 printResultStatistics(processor.getResultStatistics());
+                processor.getSkippedGeometryTracker().report();
             } catch (CityGMLReadException e) {
                 throw new ExecutionException("Failed to read file " + inputFile + ".", e);
             } catch (CityGMLWriteException e) {

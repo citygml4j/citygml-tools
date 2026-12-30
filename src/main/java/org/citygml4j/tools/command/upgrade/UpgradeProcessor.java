@@ -12,7 +12,10 @@ import org.citygml4j.core.util.reference.DefaultReferenceResolver;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.tools.util.AppearanceHelper;
+import org.citygml4j.tools.util.GlobalObjectReader;
+import org.citygml4j.tools.util.GlobalObjects;
 import org.citygml4j.tools.util.IdCreator;
+import org.citygml4j.tools.util.TemplateAssigner;
 import org.citygml4j.xml.CityGMLContext;
 import org.citygml4j.xml.module.citygml.CityGMLModules;
 import org.citygml4j.xml.reader.ChunkOptions;
@@ -21,8 +24,8 @@ import org.citygml4j.xml.reader.CityGMLReadException;
 import org.citygml4j.xml.reader.CityGMLReader;
 import org.xmlobjects.gml.util.reference.ReferenceResolver;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class UpgradeProcessor {
     private final ReferenceResolver referenceResolver = DefaultReferenceResolver.newInstance();
@@ -82,46 +85,40 @@ public class UpgradeProcessor {
         return propertiesProcessor.getCityObjectGroups();
     }
 
-    public void readGlobalObjects(InputFile file, CityGMLContext context) throws ExecutionException {
-        try {
-            try (CityGMLReader reader = createCityGMLReader(file, context, false)) {
-                List<Appearance> appearances = new ArrayList<>();
-                List<CityObjectGroup> cityObjectGroups = new ArrayList<>();
-                int featureId = 0;
+    public void readGlobalObjects(InputFile file, String encoding, CityGMLContext context) throws ExecutionException {
+        AtomicInteger featureId = new AtomicInteger();
+        GlobalObjects globalObjects = GlobalObjectReader.defaults()
+                .withFeatureProcessor(feature -> {
+                    int id = featureId.incrementAndGet();
+                    if (resolveGeometryReferences
+                            && !(feature instanceof Appearance)
+                            && !(feature instanceof CityObjectGroup)) {
+                        crossTopLevelResolver.processGeometryReferences(feature, id);
+                    }
+                })
+                .read(file, encoding, context);
 
+        propertiesProcessor.withTemplateAssigner(TemplateAssigner.of(globalObjects));
+
+        if (!globalObjects.getAppearances().isEmpty()) {
+            AppearanceHelper appearanceHelper = AppearanceHelper.of(globalObjects.getAppearances());
+            propertiesProcessor.withGlobalAppearanceHelper(appearanceHelper);
+            crossLodResolver.withGlobalAppearanceHelper(appearanceHelper);
+            crossTopLevelResolver.withGlobalAppearanceHelper(appearanceHelper);
+        }
+
+        if (!globalObjects.getCityObjectGroups().isEmpty()) {
+            propertiesProcessor.withCityObjectGroups(globalObjects.getCityObjectGroups());
+        }
+
+        if (resolveGeometryReferences && crossTopLevelResolver.hasReferences()) {
+            try (CityGMLReader reader = createCityGMLReader(file, encoding, context)) {
                 while (reader.hasNext()) {
-                    AbstractFeature feature = reader.next();
-                    featureId++;
-
-                    if (feature instanceof Appearance) {
-                        appearances.add((Appearance) feature);
-                    } else if (feature instanceof CityObjectGroup) {
-                        cityObjectGroups.add((CityObjectGroup) feature);
-                    } else if (resolveGeometryReferences) {
-                        crossTopLevelResolver.processGeometryReferences(feature, featureId);
-                    }
+                    crossTopLevelResolver.processReferencedGeometries(reader.next());
                 }
-
-                if (!appearances.isEmpty()) {
-                    AppearanceHelper appearanceHelper = AppearanceHelper.of(appearances);
-                    propertiesProcessor.withGlobalAppearanceHelper(appearanceHelper);
-                    crossLodResolver.withGlobalAppearanceHelper(appearanceHelper);
-                }
-
-                if (!cityObjectGroups.isEmpty()) {
-                    propertiesProcessor.withCityObjectGroups(cityObjectGroups);
-                }
+            } catch (CityGMLReadException e) {
+                throw new ExecutionException("Failed to read global objects.", e);
             }
-
-            if (resolveGeometryReferences && crossTopLevelResolver.hasReferences()) {
-                try (CityGMLReader reader = createCityGMLReader(file, context, true)) {
-                    while (reader.hasNext()) {
-                        crossTopLevelResolver.processReferencedGeometries(reader.next());
-                    }
-                }
-            }
-        } catch (CityGMLReadException e) {
-            throw new ExecutionException("Failed to read global objects.", e);
         }
     }
 
@@ -148,22 +145,22 @@ public class UpgradeProcessor {
         propertiesProcessor.postprocess();
     }
 
+    public SkippedGeometryTracker getSkippedGeometryTracker() {
+        return propertiesProcessor.getSkippedGeometryTracker();
+    }
+
     public ResultStatistics getResultStatistics() {
         return new ResultStatistics();
     }
 
-    private CityGMLReader createCityGMLReader(InputFile file, CityGMLContext context, boolean skipAppearance) throws CityGMLReadException {
+    private CityGMLReader createCityGMLReader(InputFile file, String encoding, CityGMLContext context) throws CityGMLReadException {
         CityGMLInputFactory in = context.createCityGMLInputFactory()
                 .withChunking(ChunkOptions.defaults())
                 .withIdCreator(new IdCreator());
 
-        CityGMLReader reader = in.createCityGMLReader(file.getFile());
-        if (skipAppearance) {
-            return in.createFilteredCityGMLReader(reader, name -> !"Appearance".equals(name.getLocalPart())
-                    || !CityGMLModules.isCityGMLNamespace(name.getNamespaceURI()));
-        } else {
-            return reader;
-        }
+        return in.createFilteredCityGMLReader(in.createCityGMLReader(file.getFile(), encoding),
+                name -> !"Appearance".equals(name.getLocalPart())
+                        || !CityGMLModules.isCityGMLNamespace(name.getNamespaceURI()));
     }
 
     public class ResultStatistics {

@@ -43,6 +43,8 @@
 - Fixed the `remove-apps` command losing surface data shared between appearances and leaving broken references.
 - Fixed the `stats` command returning wrong appearances and extents with `--id`, missing the LoDs of relief features and
   the appearances of implicit geometries, and overwriting reports.
+- Fixed the `upgrade` command losing appearances of geometries shared between city objects and leaving broken references.
+  It now also warns about geometries that are skipped.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.
 - Fixed random failures and missing timeseries files when copying external resources.
 

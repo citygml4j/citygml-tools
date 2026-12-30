@@ -11,13 +11,15 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.citygml4j.tools.CityGMLTestDataset.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class UpgradeCommandTest {
     private static final String TEXTURE = """
@@ -127,6 +129,123 @@ public class UpgradeCommandTest {
         assertEquals(1, elements(document, "*", "RoofSurface").size());
         assertEquals(1, elements(document, "*", "GenericThematicSurface").size());
         assertEquals(List.of("P0", "P1"), polygonIds(document));
+    }
+
+    @Test
+    void appearanceOfGeometrySharedBetweenCityObjectsIsCopied() throws Exception {
+        String reference = building("C", "", multiSurface(2, reference("P")));
+        for (int lod : List.of(2, 4)) {
+            String local = building("A", localAppearance(MATERIAL), multiSurface(lod, member(polygon("P"))));
+            String global = building("A", "", multiSurface(lod, member(polygon("P"))));
+            for (String members : List.of(local + reference, reference + local,
+                    global + reference + globalAppearance(MATERIAL),
+                    reference + global + globalAppearance(MATERIAL))) {
+                Document document = runWithMembers("upgrade", tempDir, members);
+
+                assertEquals(lod == 2 ? 2 : 1, polygonIds(document).size());
+                assertEquals(polygonIds(document), targets(document));
+                assertReferencesResolved(document);
+            }
+        }
+    }
+
+    @Test
+    void textureOfGeometrySharedBetweenCityObjectsIsCopied() throws Exception {
+        assertTexturePerPolygon(runWithMembers("upgrade", tempDir,
+                building("A", localAppearance(TEXTURE), multiSurface(2, member(polygon("P"))))
+                        + building("C", "", multiSurface(2, reference("P")))));
+    }
+
+    @Test
+    void nestedReferenceOfSharedGeometryIsResolved() throws Exception {
+        String composite = "<gml:CompositeSurface gml:id=\"CS\">" + member(polygon("P1")) + reference("P2")
+                + "</gml:CompositeSurface>";
+        Document document = runWithMembers("upgrade", tempDir,
+                building("A", "", multiSurface(2, reference("CS")))
+                        + building("B", "", multiSurface(2, member(composite)))
+                        + building("C", "", multiSurface(2, member(polygon("P2")))));
+
+        assertEquals(5, polygonIds(document).size());
+        assertReferencesResolved(document);
+    }
+
+    @Test
+    void circularReferenceOfSharedGeometryIsNotFollowed() throws Exception {
+        String composite = "<gml:CompositeSurface gml:id=\"%s\">%s%s</gml:CompositeSurface>";
+        Document document = runWithMembers("upgrade", tempDir,
+                building("A", "", multiSurface(2, member(composite.formatted("CS1", member(polygon("P1")), reference("CS2")))))
+                        + building("B", "", multiSurface(2, member(composite.formatted("CS2", member(polygon("P2")), reference("CS1"))))));
+
+        assertEquals(2, elements(document, "*", "Building").size());
+        assertTrue(polygonIds(document).containsAll(List.of("P1", "P2")));
+        assertReferencesResolved(document);
+    }
+
+    @Test
+    void geometryOfSkippedLod1SurfaceIsKeptIfReferenced() throws Exception {
+        String solid = """
+                <bldg:lod1Solid>
+                  <gml:Solid>
+                    <gml:exterior><gml:CompositeSurface>%s</gml:CompositeSurface></gml:exterior>
+                  </gml:Solid>
+                </bldg:lod1Solid>
+                """.formatted(reference("P"));
+        Document document = upgrade("", solid + multiSurface(1, member(polygon("P"))), globalAppearance(MATERIAL));
+
+        assertEquals(List.of("P"), polygonIds(document));
+        assertEquals(List.of("P"), targets(document));
+        assertReferencesResolved(document);
+    }
+
+    @Test
+    void appearanceOfSkippedLod1SurfaceIsRemoved() throws Exception {
+        Document document = upgrade("", multiSurface(1, member(polygon("P"))), globalAppearance(MATERIAL));
+
+        assertEquals(List.of(), polygonIds(document));
+        assertEquals(List.of(), targets(document));
+    }
+
+    @Test
+    void skippedGeometriesAreReported() throws Exception {
+        Path log = tempDir.resolve("log.txt");
+        String roofEdge = "<bldg:lod0RoofEdge><gml:MultiSurface>" + member(polygon("P0"))
+                + "</gml:MultiSurface></bldg:lod0RoofEdge>";
+        String geometries = roofEdge + multiSurface(1, member(polygon("P1"))) + multiSurface(4, member(polygon("P4")));
+
+        upgrade("", geometries, "", "--log-file", log.toString());
+        for (String option : List.of("--use-lod4-as-lod3", "--map-lod1-surface", "--map-lod0-roof-edge")) {
+            assertTrue(Files.readString(log).contains(option), option);
+        }
+
+        Files.delete(log);
+        upgrade("", geometries, "", "-l", "-s", "-r", "--log-file", log.toString());
+        assertFalse(Files.readString(log).contains("WARN"));
+    }
+
+    @Test
+    void inputEncodingIsUsed() throws Exception {
+        Path input = tempDir.resolve("latin.gml");
+        Files.writeString(input, """
+                <core:CityModel xmlns:core="http://www.opengis.net/citygml/2.0"
+                                xmlns:bldg="http://www.opengis.net/citygml/building/2.0"
+                                xmlns:gml="http://www.opengis.net/gml">
+                  <core:cityObjectMember>
+                    <bldg:Building><gml:name>Stra\u00dfe</gml:name></bldg:Building>
+                  </core:cityObjectMember>
+                </core:CityModel>
+                """, StandardCharsets.ISO_8859_1);
+
+        assertEquals(0, execute("upgrade", "--input-encoding", "ISO-8859-1", input.toString()));
+        assertEquals("Stra\u00dfe", elements(parse(tempDir.resolve("latin__v3.gml")), GML, "name")
+                .get(0).getTextContent());
+    }
+
+    private String building(String id, String appearance, String geometries) {
+        return """
+                <core:cityObjectMember>
+                  <bldg:Building gml:id="%s">%s%s</bldg:Building>
+                </core:cityObjectMember>
+                """.formatted(id, appearance, geometries.replace("gml:id=\"MS", "gml:id=\"MS" + id));
     }
 
     private void assertMaterialPerPolygon(Document document) {

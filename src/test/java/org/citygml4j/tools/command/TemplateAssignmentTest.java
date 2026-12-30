@@ -36,6 +36,22 @@ public class TemplateAssignmentTest {
     }
 
     @Test
+    void upgradeKeepsTemplateOfSkippedLod() throws Exception {
+        String owner = building("A", 4, TEMPLATE);
+        String references = building("B", 2, TEMPLATE_REFERENCE) + building("C", 3, TEMPLATE_REFERENCE);
+
+        for (String members : List.of(owner + references, references + owner)) {
+            for (List<String> options : List.of(List.<String>of(), List.of("--use-lod4-as-lod3"))) {
+                Document document = runWithMembers("upgrade", tempDir, members + globalAppearance(MATERIAL),
+                        options.toArray(String[]::new));
+
+                assertEquals(options.isEmpty() ? 2 : 3, elements(document, "*", "ImplicitGeometry").size());
+                assertTemplateWithMaterial(document);
+            }
+        }
+    }
+
+    @Test
     void templateIsWrittenOnceIfOwnerIsKept() throws Exception {
         Document document = filterLods(building("B", 3, TEMPLATE_REFERENCE) + building("A", 3, TEMPLATE)
                 + globalAppearance(MATERIAL), 3);

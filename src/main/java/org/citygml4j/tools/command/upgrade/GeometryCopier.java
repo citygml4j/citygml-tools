@@ -256,6 +256,11 @@ public class GeometryCopier {
     private static class GeometryPropertyCloner extends TypeCloner<GeometryProperty> {
         @Override
         protected void deepCopy(GeometryProperty src, GeometryProperty dest, CopyContext context) {
+            if (src.getObject() == null) {
+                dest.setHref(src.getHref());
+                return;
+            }
+
             AbstractGeometry clone = context.lookupClone(src.getObject(), AbstractGeometry.class);
             if (clone != null) {
                 dest.setReferencedObjectIfValid(clone);
