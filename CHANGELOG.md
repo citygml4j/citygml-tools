@@ -50,6 +50,8 @@
   object groups without members. It now also warns about LoD4 geometries that CityGML 3.0 does not support.
 - Fixed the `validate` command stopping at files that are not well-formed, failing on large files with Java 24 or higher,
   and ignoring the `--input-encoding` option.
+- Fixed the `apply-xslt` command failing on stylesheets that load other local files, writing content added to the city
+  model twice, and not writing stylesheet messages to the log file.
 - Fixed the `--schema` option of the `validate` and `stats` commands failing for URLs on Windows and ignoring schemas that
   cannot be read.
 - Fixed the `--input-encoding` option being ignored for global objects in several commands.

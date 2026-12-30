@@ -5,6 +5,7 @@
 
 package org.citygml4j.tools.command.xslt;
 
+import net.sf.saxon.TransformerFactoryImpl;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.command.Command;
@@ -27,8 +28,11 @@ import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
 import picocli.CommandLine;
 
+import javax.xml.XMLConstants;
 import javax.xml.transform.Source;
 import javax.xml.transform.TransformerConfigurationException;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.sax.SAXTransformerFactory;
 import javax.xml.transform.stream.StreamSource;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -41,7 +45,7 @@ public class ApplyXSLTCommand implements Command {
     private InputOptions inputOptions;
 
     @CommandLine.Option(names = {"-x", "--xsl-transform"}, split = ",", paramLabel = "<stylesheet>", required = true,
-            description = "One ore more XSLT stylesheets to transform top-level city objects, applied in " +
+            description = "One or more XSLT stylesheets to transform top-level city objects, applied in " +
                     "the specified order.")
     private Path[] stylesheets;
 
@@ -49,7 +53,7 @@ public class ApplyXSLTCommand implements Command {
     private CityGMLOutputOptions outputOptions;
 
     @CommandLine.Mixin
-    OverwriteInputOptions overwriteOptions;
+    private OverwriteInputOptions overwriteOptions;
 
     @CommandLine.Mixin
     private CityGMLOutputVersion version;
@@ -69,7 +73,7 @@ public class ApplyXSLTCommand implements Command {
         CityGMLOutputFactory out = helper.createCityGMLOutputFactory(version.getVersion());
 
         try {
-            out.withTransformer(TransformerPipeline.newInstance(Arrays.stream(stylesheets)
+            out.withTransformer(TransformerPipeline.newInstance(createTransformerFactory(), Arrays.stream(stylesheets)
                     .map(path -> new StreamSource(path.toFile()))
                     .toArray(Source[]::new)));
         } catch (TransformerConfigurationException e) {
@@ -106,7 +110,10 @@ public class ApplyXSLTCommand implements Command {
             } catch (CityGMLReadException e) {
                 throw new ExecutionException("Failed to read file " + inputFile + ".", e);
             } catch (CityGMLWriteException e) {
-                throw new ExecutionException("Failed to write file " + outputFile + ".", e);
+                TransformerException cause = getTransformerException(e);
+                throw new ExecutionException(cause != null ?
+                        "Failed to transform city objects: " + cause.getMessageAndLocation() :
+                        "Failed to write file " + outputFile + ".", e);
             }
 
             if (outputFile.isTemporary()) {
@@ -115,5 +122,25 @@ public class ApplyXSLTCommand implements Command {
         }
 
         return CommandLine.ExitCode.OK;
+    }
+
+    private SAXTransformerFactory createTransformerFactory() throws TransformerConfigurationException {
+        TransformerFactoryImpl factory = new TransformerFactoryImpl();
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "file");
+
+        XSLTLogger logger = new XSLTLogger();
+        factory.setErrorListener(logger);
+        factory.getConfiguration().setLogger(logger);
+        return factory;
+    }
+
+    private TransformerException getTransformerException(Throwable e) {
+        while (e != null && !(e instanceof TransformerException)) {
+            e = e.getCause();
+        }
+
+        return (TransformerException) e;
     }
 }
