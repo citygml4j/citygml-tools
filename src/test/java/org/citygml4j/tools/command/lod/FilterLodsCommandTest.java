@@ -88,18 +88,23 @@ public class FilterLodsCommandTest {
     @Test
     void terrainIntersectionCurvesAreFiltered() throws Exception {
         String members = building("B", multiSurface(2, member(polygon("P2"))) + multiSurface(4, member(polygon("P4")))
-                + """
-                <bldg:lod4TerrainIntersection>
-                  <gml:MultiCurve>
-                    <gml:curveMember>
-                      <gml:LineString><gml:posList srsDimension="3">0 0 0 1 1 0</gml:posList></gml:LineString>
-                    </gml:curveMember>
-                  </gml:MultiCurve>
-                </bldg:lod4TerrainIntersection>
-                """);
+                + terrainIntersection(4));
 
         assertEquals(0, elements(filterLods(members, "-l", "2"), "*", "lod4TerrainIntersection").size());
         assertEquals(1, elements(filterLods(members, "-l", "4"), "*", "lod4TerrainIntersection").size());
+    }
+
+    @Test
+    void terrainIntersectionCurvesDoNotDefineMinimumOrMaximumLod() throws Exception {
+        String members = building("B", terrainIntersection(1) + multiSurface(2, member(polygon("P2")))
+                + multiSurface(3, member(polygon("P3"))) + terrainIntersection(4));
+
+        assertEquals(List.of("P2"), ids(filterLods(members, "-m", "minimum"), "Polygon"));
+        assertEquals(List.of("P3"), ids(filterLods(members, "-m", "maximum"), "Polygon"));
+
+        Document document = filterLods(building("B", terrainIntersection(1) + terrainIntersection(4)), "-m", "maximum");
+        assertEquals(0, elements(document, "*", "lod1TerrainIntersection").size());
+        assertEquals(1, elements(document, "*", "lod4TerrainIntersection").size());
     }
 
     @Test
@@ -187,6 +192,18 @@ public class FilterLodsCommandTest {
     private String building(String id, String content) {
         return "<core:cityObjectMember><bldg:Building gml:id=\"" + id + "\">" + content
                 + "</bldg:Building></core:cityObjectMember>";
+    }
+
+    private String terrainIntersection(int lod) {
+        return """
+                <bldg:lod%1$dTerrainIntersection>
+                  <gml:MultiCurve>
+                    <gml:curveMember>
+                      <gml:LineString><gml:posList srsDimension="3">0 0 0 1 1 0</gml:posList></gml:LineString>
+                    </gml:curveMember>
+                  </gml:MultiCurve>
+                </bldg:lod%1$dTerrainIntersection>
+                """.formatted(lod);
     }
 
     private String group(String id, String... members) {

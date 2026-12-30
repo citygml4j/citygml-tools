@@ -157,9 +157,7 @@ public class LodFilter {
     private boolean filter(AbstractFeature feature, FeatureMode featureMode) {
         GeometryInfo geometryInfo = feature.getGeometryInfo(true);
         Map<Integer, List<AbstractProperty<?>>> rasterGrids = getRasterGrids(feature);
-        Set<Integer> availableLods = new HashSet<>(geometryInfo.getLods());
-        availableLods.addAll(rasterGrids.keySet());
-        boolean[] filter = createLodFilter(availableLods);
+        boolean[] filter = createLodFilter(geometryInfo, rasterGrids.keySet());
 
         List<AbstractProperty<?>> geometries = new ArrayList<>();
         for (int lod = 0; lod < filter.length; lod++) {
@@ -318,29 +316,29 @@ public class LodFilter {
         return grids;
     }
 
-    private boolean[] createLodFilter(Set<Integer> availableLods) {
+    private boolean[] createLodFilter(GeometryInfo geometryInfo, Set<Integer> rasterLods) {
         if (mode == Mode.KEEP || mode == Mode.REMOVE) {
             return lods;
         } else {
+            Set<Integer> availableLods = new HashSet<>(geometryInfo.getLods());
+            availableLods.addAll(rasterLods);
+            availableLods.removeIf(lod -> lod < 0 || lod >= this.lods.length || !this.lods[lod]);
+            List<Integer> candidates = availableLods.stream()
+                    .filter(lod -> rasterLods.contains(lod) || !hasOnlyTerrainIntersectionCurves(geometryInfo, lod))
+                    .toList();
+
             boolean[] lods = new boolean[this.lods.length];
-            int min = Integer.MAX_VALUE;
-            int max = -Integer.MAX_VALUE;
-
-            for (int lod : availableLods) {
-                if (lod >= 0 && lod < lods.length && this.lods[lod]) {
-                    min = Math.min(lod, min);
-                    max = Math.max(lod, max);
-                }
-            }
-
-            if (mode == Mode.MAXIMUM && max != -Integer.MAX_VALUE) {
-                lods[max] = true;
-            } else if (mode == Mode.MINIMUM && min != Integer.MAX_VALUE) {
-                lods[min] = true;
-            }
+            (candidates.isEmpty() ? availableLods : candidates).stream()
+                    .min(mode == Mode.MINIMUM ? Comparator.naturalOrder() : Comparator.reverseOrder())
+                    .ifPresent(lod -> lods[lod] = true);
 
             return lods;
         }
+    }
+
+    private boolean hasOnlyTerrainIntersectionCurves(GeometryInfo geometryInfo, int lod) {
+        return !geometryInfo.hasImplicitGeometries(lod)
+                && geometryInfo.getGeometries(lod).stream().allMatch(FeatureHelper::isTerrainIntersectionCurve);
     }
 
     private void postprocessGroups() {

@@ -54,6 +54,7 @@ import org.citygml4j.core.model.vegetation.SolitaryVegetationObject;
 import org.citygml4j.core.model.waterbody.WaterBody;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.util.AppearanceHelper;
+import org.citygml4j.tools.util.FeatureHelper;
 import org.citygml4j.tools.util.LodFilter;
 import org.citygml4j.tools.util.TemplateAssigner;
 import org.xmlobjects.copy.Copier;
@@ -159,9 +160,12 @@ public class DeprecatedPropertiesProcessor {
     public boolean process(AbstractFeature feature) {
         if (useLod4AsLod3) {
             GeometryInfo geometryInfo = feature.getGeometryInfo(true);
-            if ((geometryInfo.hasGeometries(3) || geometryInfo.hasImplicitGeometries(3))
-                    && hasSupportedLod4Geometries(geometryInfo)) {
-                lodFilter.withLods(3).filter(feature);
+            if (geometryInfo.hasGeometries(3) || geometryInfo.hasImplicitGeometries(3)) {
+                if (hasSupportedLod4Geometries(geometryInfo)) {
+                    lodFilter.withLods(3).filter(feature);
+                } else {
+                    removeLod4TerrainIntersectionCurves(feature, geometryInfo);
+                }
             }
         }
 
@@ -225,21 +229,17 @@ public class DeprecatedPropertiesProcessor {
 
     private boolean hasSupportedLod4Geometries(GeometryInfo geometryInfo) {
         return geometryInfo.getGeometries(4).stream()
-                .anyMatch(property -> !isTerrainIntersectionCurve(property) && isSupportedLod4Geometry(property))
+                .anyMatch(property -> !FeatureHelper.isTerrainIntersectionCurve(property) && isSupportedLod4Geometry(property))
                 || geometryInfo.getImplicitGeometries(4).stream()
                 .anyMatch(property -> !(property.getParent(AbstractFeature.class) instanceof AbstractFillingSurface));
     }
 
-    private boolean isTerrainIntersectionCurve(GeometryProperty<?> property) {
-        return property == switch (property.getParent()) {
-            case DeprecatedPropertiesOfAbstractBridge properties -> properties.getLod4TerrainIntersectionCurve();
-            case DeprecatedPropertiesOfAbstractBuilding properties -> properties.getLod4TerrainIntersectionCurve();
-            case DeprecatedPropertiesOfAbstractTunnel properties -> properties.getLod4TerrainIntersectionCurve();
-            case DeprecatedPropertiesOfBridgeConstructiveElement properties -> properties.getLod4TerrainIntersectionCurve();
-            case DeprecatedPropertiesOfCityFurniture properties -> properties.getLod4TerrainIntersectionCurve();
-            case DeprecatedPropertiesOfGenericOccupiedSpace properties -> properties.getLod4TerrainIntersectionCurve();
-            case null, default -> null;
-        };
+    private void removeLod4TerrainIntersectionCurves(AbstractFeature feature, GeometryInfo geometryInfo) {
+        List<AbstractProperty<?>> curves = new ArrayList<>();
+        geometryInfo.getGeometries(4).stream()
+                .filter(FeatureHelper::isTerrainIntersectionCurve)
+                .forEach(curves::add);
+        lodFilter.removeGeometries(feature, curves);
     }
 
     private boolean isSupportedLod4Geometry(GeometryProperty<?> property) {
