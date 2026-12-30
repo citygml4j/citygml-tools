@@ -1,6 +1,6 @@
 # Build stage #################################################################
 # Arguments
-ARG BUILDER_IMAGE_TAG='25-jdk-noble'
+ARG BUILDER_IMAGE_TAG='21-jdk-noble'
 ARG RUNTIME_IMAGE_TAG='25-jre-noble'
 
 # Base image
