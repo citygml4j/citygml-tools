@@ -27,7 +27,8 @@
 - Fixed a `NullPointerException` in the `upgrade`, `subset` and `merge` commands.
 - Fixed the `merge` command losing the CRS, overwriting input and resource files, breaking external references, and
   ignoring the `--library-objects` and `--point-files` options.
-- Fixed several issues of the `subset` command with the `--overwrite`, `--bbox`, `--limit` and `--duplicate-mode` options.
+- Fixed several issues of the `subset` command with the `--overwrite`, `--bbox`, `--limit` and `--duplicate-mode` options,
+  and the help of its `group` subcommand.
 - Fixed the `to-cityjson` command losing templates and the CRS, ignoring the `--epsg` and `--compute-extent` options in
   some cases, and overwriting input and output files. It now also warns about geometries that cannot be converted.
 - Fixed the `from-cityjson` command failing on large integers, losing geometries, appearances and child objects, and
@@ -58,6 +59,7 @@
 - Fixed random failures, missing timeseries files and incomplete copies of files larger than 2 GB on Linux when copying
   external resources. Missing files are now reported.
 - Fixed results of a previous run being processed again if the `--output` folder is inside the input folder.
+- Fixed the `--log-file` option failing if the folder of the log file does not exist.
 - Fixed possible loss of the input file if replacing it with `--overwrite` fails.
 - All commands now warn about LoD4 geometries that are lost when writing CityGML 3.0.
 

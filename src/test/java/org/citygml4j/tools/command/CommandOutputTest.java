@@ -58,6 +58,16 @@ public class CommandOutputTest {
     }
 
     @Test
+    void missingLogFileDirectoryIsCreated() throws Exception {
+        write(dir.resolve("a.gml"), "A");
+        Path logFile = tempDir.resolve("logs").resolve("today").resolve("run.log");
+
+        assertEquals(CommandLine.ExitCode.OK, execute("subset", "--log-file", logFile.toString(), dir.toString()));
+
+        assertTrue(Files.readString(logFile).contains("Executing 'subset' command."));
+    }
+
+    @Test
     void resultsOfSubsetGroupsAreNotProcessed() throws Exception {
         write(dir.resolve("a.gml"), "A");
         String output = dir.resolve("out").toString();

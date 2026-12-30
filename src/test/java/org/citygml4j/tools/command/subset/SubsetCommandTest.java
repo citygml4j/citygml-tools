@@ -15,6 +15,8 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import picocli.CommandLine;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,6 +40,29 @@ public class SubsetCommandTest {
     void setUp() {
         input = tempDir.resolve("city.gml");
         output = tempDir.resolve("output");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"subset help group, citygml-tools subset group", "subset group -h, citygml-tools subset group",
+            "subset group --name=x --help, citygml-tools subset group",
+            "subset help, citygml-tools subset [OPTIONS]",
+            "help subset, citygml-tools subset [OPTIONS]"})
+    void helpShowsUsageOfRequestedCommand(String command, String usage) throws Exception {
+        PrintStream out = System.out;
+        ByteArrayOutputStream help = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(help, true, StandardCharsets.UTF_8));
+        try {
+            assertEquals(CommandLine.ExitCode.OK, execute(command.split(" ")));
+        } finally {
+            System.setOut(out);
+        }
+
+        assertTrue(help.toString(StandardCharsets.UTF_8).startsWith("Usage: " + usage));
+    }
+
+    @Test
+    void missingInputFileIsReportedForGroups() throws Exception {
+        assertEquals(CommandLine.ExitCode.USAGE, execute("subset", "group"));
     }
 
     @Test

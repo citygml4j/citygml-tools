@@ -42,6 +42,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.stream.Stream;
 
@@ -140,10 +141,15 @@ public class CityGMLTools implements Command, CommandLine.IVersionProvider {
                     .parseArgs(args);
 
             List<CommandLine> commandLines = parseResult.asCommandLineList();
-            for (CommandLine commandLine : commandLines) {
+            for (int i = 0; i < commandLines.size(); i++) {
+                CommandLine commandLine = commandLines.get(i);
                 if (commandLine.isUsageHelpRequested() || commandLine.isVersionHelpRequested()) {
                     return CommandLine.executeHelpRequest(parseResult);
                 } else if (commandLine.getCommand() instanceof CommandLine.HelpCommand) {
+                    if (i + 1 < commandLines.size()) {
+                        return printUsage(commandLines.get(i + 1));
+                    }
+
                     return cmd.getExecutionStrategy().execute(parseResult);
                 }
             }
@@ -188,6 +194,11 @@ public class CityGMLTools implements Command, CommandLine.IVersionProvider {
                 log.info(APP_NAME + " successfully completed.");
             }
         } catch (CommandLine.ParameterException e) {
+            CommandLine subcommand = getSubcommandWithHelpOption(e, args);
+            if (subcommand != null) {
+                return printUsage(subcommand);
+            }
+
             cmd.getParameterExceptionHandler().handleParseException(e, args);
             exitCode = CommandLine.ExitCode.USAGE;
         } catch (CommandLine.ExecutionException e) {
@@ -199,6 +210,26 @@ public class CityGMLTools implements Command, CommandLine.IVersionProvider {
         }
 
         return exitCode;
+    }
+
+    private int printUsage(CommandLine commandLine) {
+        commandLine.usage(commandLine.getOut(), commandLine.getColorScheme());
+        return commandLine.getCommandSpec().exitCodeOnUsageHelp();
+    }
+
+    private CommandLine getSubcommandWithHelpOption(CommandLine.ParameterException e, String[] args) {
+        if (e instanceof CommandLine.MissingParameterException) {
+            List<String> arguments = List.of(args);
+            int helpIndex = Math.max(arguments.lastIndexOf("-h"), arguments.lastIndexOf("--help"));
+            for (Map.Entry<String, CommandLine> entry : e.getCommandLine().getSubcommands().entrySet()) {
+                int index = arguments.indexOf(entry.getKey());
+                if (index != -1 && index < helpIndex) {
+                    return entry.getValue();
+                }
+            }
+        }
+
+        return null;
     }
 
     @Override
@@ -219,7 +250,7 @@ public class CityGMLTools implements Command, CommandLine.IVersionProvider {
         if (logFile != null) {
             try {
                 if (logFile.getParent() != null && !Files.exists(logFile.getParent())) {
-                    Files.createDirectories(logFile);
+                    Files.createDirectories(logFile.getParent());
                 } else if (Files.isDirectory(logFile)) {
                     logFile = logFile.resolve(APP_NAME + ".log");
                 }
