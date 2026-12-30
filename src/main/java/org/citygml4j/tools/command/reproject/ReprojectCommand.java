@@ -129,11 +129,7 @@ public class ReprojectCommand implements Command {
                     helper.setCityGMLVersion(reader, out);
                 }
 
-                if (outputFile.isTemporary()) {
-                    log.debug("Writing temporary output file " + outputFile + ".");
-                } else {
-                    log.info("Writing output to file " + outputFile + ".");
-                }
+                helper.logOutputFile(outputFile);
 
                 try (CityGMLChunkWriter writer = helper.createCityGMLChunkWriter(out, outputFile, outputOptions)
                         .withCityModelInfo(cityModelInfo)) {
@@ -156,9 +152,7 @@ public class ReprojectCommand implements Command {
 
             lod4Tracker.report();
 
-            if (outputFile.isTemporary()) {
-                helper.replaceInputFile(inputFile, outputFile);
-            }
+            helper.replaceInputFile(inputFile, outputFile);
         }
 
         return CommandLine.ExitCode.OK;

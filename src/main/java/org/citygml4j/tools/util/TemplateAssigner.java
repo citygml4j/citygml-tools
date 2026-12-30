@@ -12,7 +12,6 @@ import org.citygml4j.core.visitor.ObjectWalker;
 import org.xmlobjects.gml.model.base.AbstractGML;
 import org.xmlobjects.gml.model.base.AbstractInlineOrByReferenceProperty;
 import org.xmlobjects.gml.model.geometry.AbstractGeometry;
-import org.xmlobjects.gml.model.geometry.GeometryProperty;
 
 import java.util.*;
 
@@ -47,12 +46,10 @@ public class TemplateAssigner {
             feature.accept(new ObjectWalker() {
                 @Override
                 public void visit(ImplicitGeometry implicitGeometry) {
-                    GeometryProperty<?> property = implicitGeometry.getRelativeGeometry();
-                    if (property != null && property.getObject() == null && property.getHref() != null) {
-                        AbstractGeometry template = templates.get(FeatureHelper.getIdFromReference(property.getHref()));
-                        if (template != null) {
-                            property.setReferencedObjectIfValid(template);
-                        }
+                    String reference = FeatureHelper.getTemplateReference(implicitGeometry);
+                    AbstractGeometry template = reference != null ? templates.get(reference) : null;
+                    if (template != null) {
+                        implicitGeometry.getRelativeGeometry().setReferencedObjectIfValid(template);
                     }
                 }
             });

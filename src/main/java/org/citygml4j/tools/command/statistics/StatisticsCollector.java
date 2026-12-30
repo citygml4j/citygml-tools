@@ -24,7 +24,6 @@ import org.xmlobjects.gml.model.base.AbstractReference;
 import org.xmlobjects.gml.model.feature.BoundingShape;
 import org.xmlobjects.gml.model.geometry.AbstractGeometry;
 import org.xmlobjects.gml.model.geometry.Envelope;
-import org.xmlobjects.gml.model.geometry.GeometryProperty;
 import org.xmlobjects.gml.model.geometry.SRSReference;
 
 import javax.xml.XMLConstants;
@@ -158,17 +157,15 @@ public class StatisticsCollector {
             getLodFromPropertyName(parent);
 
             if (computeEnvelope) {
-                GeometryProperty<?> property = implicitGeometry.getRelativeGeometry();
-                if (property != null
-                        && property.getObject() == null
-                        && property.getHref() != null) {
+                String reference = FeatureHelper.getTemplateReference(implicitGeometry);
+                if (reference != null) {
                     if (templates == null) {
                         lazyLoadTemplates();
                     }
 
-                    AbstractGeometry template = templates.get(FeatureHelper.getIdFromReference(property.getHref()));
+                    AbstractGeometry template = templates.get(reference);
                     if (template != null) {
-                        property.setReferencedObjectIfValid(template);
+                        implicitGeometry.getRelativeGeometry().setReferencedObjectIfValid(template);
                     }
                 }
 

@@ -63,12 +63,9 @@ public class SubsetContext {
         return filter.getCounter();
     }
 
-    public Set<String> getRemovedReferences() {
-        return referenceTracker.getRemovedReferences();
-    }
-
-    public void reportSkippedLod4Geometries() {
+    public void reportLostGeometries() {
         lod4Tracker.report(this::format);
+        referenceTracker.report(this::format);
     }
 
     public void addInput(AbstractFeature feature) {

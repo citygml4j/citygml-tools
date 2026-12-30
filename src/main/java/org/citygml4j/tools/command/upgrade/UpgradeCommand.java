@@ -91,7 +91,7 @@ public class UpgradeCommand implements Command {
 
             log.info("[" + (i + 1) + "|" + inputFiles.size() + "] Processing file " + inputFile + ".");
 
-            try (CityGMLReader reader = helper.createSkippingCityGMLReader(in, inputFile, inputOptions);
+            try (CityGMLReader reader = helper.createCityGMLReader(in, inputFile, inputOptions);
                  ExternalResourceCopier resourceCopier = ExternalResourceCopier.of(inputFile, outputFile)) {
                 UpgradeProcessor processor = UpgradeProcessor.newInstance()
                         .useLod4AsLod3(useLod4AsLod3)
@@ -104,11 +104,7 @@ public class UpgradeCommand implements Command {
                 log.debug("Reading global objects from input file.");
                 processor.readGlobalObjects(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
 
-                if (outputFile.isTemporary()) {
-                    log.debug("Writing temporary output file " + outputFile + ".");
-                } else {
-                    log.info("Writing output to file " + outputFile + ".");
-                }
+                helper.logOutputFile(outputFile);
 
                 try (CityGMLChunkWriter writer = helper.createCityGMLChunkWriter(out, outputFile, outputOptions)
                         .withCityModelInfo(helper.getFeatureInfo(reader))) {
@@ -144,9 +140,7 @@ public class UpgradeCommand implements Command {
                 throw new ExecutionException("Failed to write file " + outputFile + ".", e);
             }
 
-            if (outputFile.isTemporary()) {
-                helper.replaceInputFile(inputFile, outputFile);
-            }
+            helper.replaceInputFile(inputFile, outputFile);
         }
 
         return CommandLine.ExitCode.OK;

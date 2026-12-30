@@ -46,6 +46,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 public class CommandHelper {
@@ -322,12 +323,26 @@ public class CommandHelper {
         }
     }
 
+    public void logOutputFile(OutputFile file) {
+        logOutputFile(file, UnaryOperator.identity());
+    }
+
+    public void logOutputFile(OutputFile file, UnaryOperator<String> formatter) {
+        if (file.isTemporary()) {
+            log.debug(formatter.apply("Writing temporary output file " + file + "."));
+        } else {
+            log.info(formatter.apply("Writing output to file " + file + "."));
+        }
+    }
+
     public void replaceInputFile(InputFile targetFile, OutputFile sourceFile) throws ExecutionException {
-        try {
-            log.debug("Replacing input file with temporary output file.");
-            Files.move(sourceFile.getFile(), targetFile.getFile(), StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            throw new ExecutionException("Failed to replace input file.", e);
+        if (sourceFile.isTemporary()) {
+            try {
+                log.debug("Replacing input file with temporary output file.");
+                Files.move(sourceFile.getFile(), targetFile.getFile(), StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException e) {
+                throw new ExecutionException("Failed to replace input file.", e);
+            }
         }
     }
 

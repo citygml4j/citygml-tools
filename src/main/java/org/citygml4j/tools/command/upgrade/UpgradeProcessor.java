@@ -14,14 +14,8 @@ import org.citygml4j.tools.io.InputFile;
 import org.citygml4j.tools.util.AppearanceHelper;
 import org.citygml4j.tools.util.GlobalObjectReader;
 import org.citygml4j.tools.util.GlobalObjects;
-import org.citygml4j.tools.util.IdCreator;
 import org.citygml4j.tools.util.TemplateAssigner;
 import org.citygml4j.xml.CityGMLContext;
-import org.citygml4j.xml.module.citygml.CityGMLModules;
-import org.citygml4j.xml.reader.ChunkOptions;
-import org.citygml4j.xml.reader.CityGMLInputFactory;
-import org.citygml4j.xml.reader.CityGMLReadException;
-import org.citygml4j.xml.reader.CityGMLReader;
 import org.xmlobjects.gml.util.reference.ReferenceResolver;
 
 import java.util.List;
@@ -112,13 +106,9 @@ public class UpgradeProcessor {
         }
 
         if (resolveGeometryReferences && crossTopLevelResolver.hasReferences()) {
-            try (CityGMLReader reader = createCityGMLReader(file, encoding, context)) {
-                while (reader.hasNext()) {
-                    crossTopLevelResolver.processReferencedGeometries(reader.next());
-                }
-            } catch (CityGMLReadException e) {
-                throw new ExecutionException("Failed to read global objects.", e);
-            }
+            GlobalObjectReader.onlyImplicitGeometries()
+                    .withFeatureProcessor(crossTopLevelResolver::processReferencedGeometries)
+                    .read(file, encoding, context);
         }
     }
 
@@ -151,16 +141,6 @@ public class UpgradeProcessor {
 
     public ResultStatistics getResultStatistics() {
         return new ResultStatistics();
-    }
-
-    private CityGMLReader createCityGMLReader(InputFile file, String encoding, CityGMLContext context) throws CityGMLReadException {
-        CityGMLInputFactory in = context.createCityGMLInputFactory()
-                .withChunking(ChunkOptions.defaults())
-                .withIdCreator(new IdCreator());
-
-        return in.createFilteredCityGMLReader(in.createCityGMLReader(file.getFile(), encoding),
-                name -> !"Appearance".equals(name.getLocalPart())
-                        || !CityGMLModules.isCityGMLNamespace(name.getNamespaceURI()));
     }
 
     public class ResultStatistics {

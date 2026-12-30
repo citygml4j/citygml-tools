@@ -95,11 +95,7 @@ public class ToLocalAppsCommand implements Command {
                     log.info("The file does not contain global appearances.");
                 }
 
-                if (outputFile.isTemporary()) {
-                    log.debug("Writing temporary output file " + outputFile + ".");
-                } else {
-                    log.info("Writing output to file " + outputFile + ".");
-                }
+                helper.logOutputFile(outputFile);
 
                 GlobalAppearanceConverter converter = GlobalAppearanceConverter.of(appearances, out.getVersion())
                         .withMode(mode)
@@ -137,9 +133,7 @@ public class ToLocalAppsCommand implements Command {
 
             lod4Tracker.report();
 
-            if (outputFile.isTemporary()) {
-                helper.replaceInputFile(inputFile, outputFile);
-            }
+            helper.replaceInputFile(inputFile, outputFile);
         }
 
         return CommandLine.ExitCode.OK;

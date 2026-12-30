@@ -9,6 +9,7 @@ import org.citygml4j.core.model.cityobjectgroup.CityObjectGroup;
 import org.citygml4j.core.model.cityobjectgroup.RoleProperty;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.AbstractPhysicalSpace;
+import org.citygml4j.core.model.core.ImplicitGeometry;
 import org.citygml4j.core.model.deprecated.bridge.DeprecatedPropertiesOfAbstractBridge;
 import org.citygml4j.core.model.deprecated.bridge.DeprecatedPropertiesOfBridgeConstructiveElement;
 import org.citygml4j.core.model.deprecated.building.DeprecatedPropertiesOfAbstractBuilding;
@@ -34,6 +35,13 @@ public class FeatureHelper {
     public static String getIdFromReference(String reference) {
         int index = reference.lastIndexOf("#");
         return index != -1 ? reference.substring(index + 1) : reference;
+    }
+
+    public static String getTemplateReference(ImplicitGeometry implicitGeometry) {
+        GeometryProperty<?> property = implicitGeometry.getRelativeGeometry();
+        return property != null && property.getObject() == null && property.getHref() != null ?
+                getIdFromReference(property.getHref()) :
+                null;
     }
 
     public static List<String> getGroupMemberIds(CityObjectGroup group) {

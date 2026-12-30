@@ -152,9 +152,7 @@ class HeightAnalyzer {
             feature.accept(new ObjectWalker() {
                 @Override
                 public void visit(ImplicitGeometry implicitGeometry) {
-                    if (implicitGeometry.getRelativeGeometry() != null
-                            && implicitGeometry.getRelativeGeometry().getObject() == null
-                            && implicitGeometry.getRelativeGeometry().getHref() != null) {
+                    if (FeatureHelper.getTemplateReference(implicitGeometry) != null) {
                         hasTemplateReferences = true;
                     }
                 }

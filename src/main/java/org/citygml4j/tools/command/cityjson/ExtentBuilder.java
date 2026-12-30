@@ -42,15 +42,13 @@ class ExtentBuilder {
         feature.accept(new ObjectWalker() {
             @Override
             public void visit(ImplicitGeometry implicitGeometry) {
-                GeometryProperty<?> property = implicitGeometry.getRelativeGeometry();
-                if (property != null
-                        && property.getObject() == null
-                        && property.getHref() != null
+                String reference = FeatureHelper.getTemplateReference(implicitGeometry);
+                if (reference != null
                         && implicitGeometry.getTransformationMatrix() != null
                         && implicitGeometry.getReferencePoint() != null
                         && implicitGeometry.getReferencePoint().getObject() != null) {
                     templateReferences.add(new TemplateReference(
-                            FeatureHelper.getIdFromReference(property.getHref()),
+                            reference,
                             implicitGeometry.getTransformationMatrix().getValue(),
                             implicitGeometry.getReferencePoint().getObject().toCoordinateList3D()));
                 }

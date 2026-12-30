@@ -131,13 +131,7 @@ public class SubsetCommand implements Command {
                 }
 
                 buildContexts(contexts, outputFile, globalObjects, cityModelInfo, out);
-                contexts.forEach(context -> {
-                    if (context.getOutputFile().isTemporary()) {
-                        log.debug(context.format("Writing temporary output file " + context.getOutputFile() + "."));
-                    } else {
-                        log.info(context.format("Writing output to file " + context.getOutputFile() + "."));
-                    }
-                });
+                contexts.forEach(context -> helper.logOutputFile(context.getOutputFile(), context::format));
 
                 while ((readAll || contexts.stream().anyMatch(SubsetContext::isCountWithinLimit))
                         && reader.hasNext()) {
@@ -164,7 +158,7 @@ public class SubsetCommand implements Command {
                 contexts.forEach(SubsetContext::closeQuietly);
             }
 
-            if (contexts.size() == 1 && contexts.get(0).getOutputFile().isTemporary()) {
+            if (contexts.size() == 1) {
                 helper.replaceInputFile(inputFile, contexts.get(0).getOutputFile());
             }
 
@@ -177,15 +171,7 @@ public class SubsetCommand implements Command {
                     log.info(context.format("No top-level city objects satisfy the filter criteria."));
                 }
 
-                context.reportSkippedLod4Geometries();
-
-                Set<String> removedReferences = context.getRemovedReferences();
-                if (!removedReferences.isEmpty()) {
-                    log.warn(context.format("The output contains unresolvable references to " +
-                            removedReferences.size() + " removed geometry object(s) of other top-level city objects."));
-                    removedReferences.forEach(id ->
-                            log.debug(context.format("Removed but still referenced geometry: '" + id + "'.")));
-                }
+                context.reportLostGeometries();
             }
         }
 

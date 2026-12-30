@@ -99,11 +99,7 @@ public class ChangeHeightCommand implements Command {
                 FeatureInfo cityModelInfo = helper.getFeatureInfo(reader);
                 heightChanger.prepare(cityModelInfo, inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
 
-                if (outputFile.isTemporary()) {
-                    log.debug("Writing temporary output file " + outputFile + ".");
-                } else {
-                    log.info("Writing output to file " + outputFile + ".");
-                }
+                helper.logOutputFile(outputFile);
 
                 try (CityGMLChunkWriter writer = helper.createCityGMLChunkWriter(out, outputFile, outputOptions)
                         .withCityModelInfo(cityModelInfo)) {
@@ -126,9 +122,7 @@ public class ChangeHeightCommand implements Command {
 
             lod4Tracker.report();
 
-            if (outputFile.isTemporary()) {
-                helper.replaceInputFile(inputFile, outputFile);
-            }
+            helper.replaceInputFile(inputFile, outputFile);
         }
 
         return CommandLine.ExitCode.OK;

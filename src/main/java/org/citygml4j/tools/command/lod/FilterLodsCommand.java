@@ -33,7 +33,6 @@ import picocli.CommandLine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @CommandLine.Command(name = "filter-lods",
         description = "Filter LoD representations of city objects.")
@@ -120,11 +119,7 @@ public class FilterLodsCommand implements Command {
                     helper.setCityGMLVersion(reader, out);
                 }
 
-                if (outputFile.isTemporary()) {
-                    log.debug("Writing temporary output file " + outputFile + ".");
-                } else {
-                    log.info("Writing output to file " + outputFile + ".");
-                }
+                helper.logOutputFile(outputFile);
 
                 try (CityGMLChunkWriter writer = helper.createCityGMLChunkWriter(out, outputFile, outputOptions)
                         .withCityModelInfo(helper.getFeatureInfo(reader))) {
@@ -169,16 +164,8 @@ public class FilterLodsCommand implements Command {
 
             lod4Tracker.report();
 
-            Set<String> removedReferences = referenceTracker.getRemovedReferences();
-            if (!removedReferences.isEmpty()) {
-                log.warn("The output contains unresolvable references to " + removedReferences.size() +
-                        " removed geometry object(s) of other top-level city objects.");
-                removedReferences.forEach(id -> log.debug("Removed but still referenced geometry: '" + id + "'."));
-            }
-
-            if (outputFile.isTemporary()) {
-                helper.replaceInputFile(inputFile, outputFile);
-            }
+            referenceTracker.report();
+            helper.replaceInputFile(inputFile, outputFile);
         }
 
         return CommandLine.ExitCode.OK;

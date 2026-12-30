@@ -6,12 +6,15 @@
 package org.citygml4j.tools.util;
 
 import org.citygml4j.core.model.core.AbstractFeature;
+import org.citygml4j.tools.logging.Logger;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.UnaryOperator;
 
 public class RemovedReferenceTracker {
+    private final Logger log = Logger.getInstance();
     private final Set<String> globalReferences;
     private final Set<String> inputIds = new HashSet<>();
     private final Set<String> outputIds = new HashSet<>();
@@ -40,6 +43,20 @@ public class RemovedReferenceTracker {
         references.retainAll(inputIds);
         references.removeAll(outputIds);
         return references;
+    }
+
+    public void report() {
+        report(UnaryOperator.identity());
+    }
+
+    public void report(UnaryOperator<String> formatter) {
+        Set<String> removedReferences = getRemovedReferences();
+        if (!removedReferences.isEmpty()) {
+            log.warn(formatter.apply("The output contains unresolvable references to " + removedReferences.size() +
+                    " removed geometry object(s) of other top-level city objects."));
+            removedReferences.forEach(id ->
+                    log.debug(formatter.apply("Removed but still referenced geometry: '" + id + "'.")));
+        }
     }
 
     private void addGlobalReferences(Set<String> source, Set<String> target) {
