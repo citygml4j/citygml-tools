@@ -30,8 +30,8 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.citygml4j:citygml4j-xml:4.0.2'
-    implementation 'org.citygml4j:citygml4j-cityjson:4.0.2'
+    implementation 'org.citygml4j:citygml4j-xml:4.0.3-SNAPSHOT'
+    implementation 'org.citygml4j:citygml4j-cityjson:4.0.3-SNAPSHOT'
     implementation 'info.picocli:picocli:4.7.7'
     implementation 'org.geotools:gt-epsg-extension:35.3'
     implementation 'org.geotools:gt-epsg-hsql:35.3'
