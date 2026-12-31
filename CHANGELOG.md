@@ -38,7 +38,7 @@
 - Fixed the `from-cityjson` command failing on large integers, losing geometries, appearances and child objects, and
   overwriting input and output files. It now also warns about a missing CRS and invalid IDs.
 - Fixed the `clip-textures` command losing or overwriting texture images, breaking references to textures, and failing
-  on images with transparency.
+  on images with transparency. It now logs a summary of the surfaces that cannot be clipped.
 - Fixed the `reproject` command writing wrong coordinates, heights, extents or CRS names in some cases, and ignoring the
   `--force-lon-lat`, `--swap-axis-order` and `--lenient-transform` options. It now also warns about content that cannot be
   transformed.

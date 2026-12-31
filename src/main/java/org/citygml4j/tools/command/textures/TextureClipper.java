@@ -130,6 +130,9 @@ public class TextureClipper {
                     "by reference.");
         }
 
+        clippingProcessor.unclippedTargets.forEach((reason, count) ->
+                log.warn("Did not clip the texture images of " + count + " surface(s) because " + reason + "."));
+
         if (clippingProcessor.flattened > 0) {
             log.warn("Replaced transparent pixels with white in " + clippingProcessor.flattened +
                     " texture image(s) because JPEG does not support transparency.");
@@ -146,6 +149,7 @@ public class TextureClipper {
         private final Set<String> previousReferences = new HashSet<>();
         private final Map<String, List<String>> globalClippedIds = new HashMap<>();
         private final Map<String, List<String>> clippedIds = new HashMap<>();
+        private final Map<String, Integer> unclippedTargets = new TreeMap<>();
 
         private Appearance appearance;
         private Path currentSource;
@@ -241,9 +245,7 @@ public class TextureClipper {
                         }
                     }
                 } else if (parameterization instanceof TexCoordGen) {
-                    log.warn("A TexCoordGen is used for target '" + getTarget(property) +
-                            "' of " + FeatureHelper.getObjectSignature(texture) + ". " +
-                            "Cannot clip the texture image.");
+                    addUnclippedTarget("they use a TexCoordGen", property, texture);
                 }
             }
 
@@ -287,6 +289,12 @@ public class TextureClipper {
             return property.getObject() != null && property.getObject().getTextureParameterization() != null ?
                     property.getObject().getTextureParameterization().getObject() :
                     null;
+        }
+
+        private void addUnclippedTarget(String reason, TextureAssociationProperty property, ParameterizedTexture texture) {
+            unclippedTargets.merge(reason, 1, Integer::sum);
+            log.debug("Did not clip the texture image for target '" + getTarget(property) + "' of " +
+                    FeatureHelper.getObjectSignature(texture) + " because " + reason + ".");
         }
 
         private String getTarget(TextureAssociationProperty property) {
@@ -405,9 +413,7 @@ public class TextureClipper {
             for (TextureCoordinates textureCoordinates : texCoordList.getTextureCoordinates()) {
                 List<Double> coordinates = textureCoordinates.getValue();
                 if (coordinates.size() % 2 != 0 || !coordinates.stream().allMatch(Double::isFinite)) {
-                    log.warn("Texture coordinates for target '" + getTarget(property) + "' of " +
-                            FeatureHelper.getObjectSignature(texture) + " are invalid. " +
-                            "Cannot clip the texture image.");
+                    addUnclippedTarget("their texture coordinates are invalid", property, texture);
                     return null;
                 }
 
@@ -428,9 +434,7 @@ public class TextureClipper {
                                 reported = true;
                             }
                         } else {
-                            log.warn("Texture coordinates for target '" + getTarget(property) + "' of " +
-                                    FeatureHelper.getObjectSignature(texture) + " are outside [0, 1]. " +
-                                    "Cannot clip the texture image.");
+                            addUnclippedTarget("their texture coordinates are outside [0, 1]", property, texture);
                             return null;
                         }
                     }
@@ -440,8 +444,7 @@ public class TextureClipper {
             }
 
             if (!textureSpace.isValid()) {
-                log.warn("Failed to calculate texture space region for target '" + getTarget(property) + "' of " +
-                        FeatureHelper.getObjectSignature(texture) + ". Cannot clip the texture image.");
+                addUnclippedTarget("they have no texture coordinates", property, texture);
                 return null;
             } else {
                 return textureSpace;
@@ -460,8 +463,7 @@ public class TextureClipper {
             double height = y - Math.floor(textureImage.getHeight() * (1 - coordinates.get(4)));
 
             if (width <= 0 || height <= 0) {
-                log.warn("Clipping texture image results in invalid bounds for target '" + getTarget(property) +
-                        "' of " + FeatureHelper.getObjectSignature(texture) + ". Keeping the entire image.");
+                addUnclippedTarget("the clipped image would be empty", property, texture);
                 return null;
             } else {
                 return new ClippedImage(

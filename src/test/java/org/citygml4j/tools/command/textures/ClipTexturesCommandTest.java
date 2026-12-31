@@ -127,6 +127,20 @@ public class ClipTexturesCommandTest {
     }
 
     @Test
+    void targetsThatCannotBeClippedAreCounted() throws Exception {
+        writeImage("a.png", Color.RED, Color.BLUE);
+        write(input, texture("a.png", target("P", "0 0 2 0 2 2 0 0") + target("Q", "0 0 3 0 3 3 0 0")
+                + target("R", "0 0 0.5")));
+        Path logFile = tempDir.resolve("log.txt");
+
+        clip("--log-file", logFile.toString());
+
+        List<String> warnings = Files.readAllLines(logFile).stream().filter(line -> line.contains("WARN")).toList();
+        assertEquals(2, warnings.size());
+        assertTrue(warnings.stream().anyMatch(line -> line.contains("2 surface(s) because their texture coordinates are outside")));
+    }
+
+    @Test
     void textureCoordinatesStayInRange() throws Exception {
         writeImage("a.png", Color.RED, Color.BLUE);
         write(input, texture("a.png", target("P", "0 0 0.50000004 0 0.50000004 0.50000004 0 0")));

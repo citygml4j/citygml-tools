@@ -82,8 +82,9 @@ Images that already exist in the folder are not overwritten. The new images get 
 
 ### Texture coordinates
 
-Texture coordinates outside the range 0 to 1 repeat the image. If this is not intended, for example because of rounding
-errors in the input file, use `--clamp-texture-coordinates` to limit them to this range.
+Texture coordinates outside the range 0 to 1 repeat the image. Such images are not clipped, and a warning tells you how
+many surfaces are affected. If this is not intended, for example because of rounding errors in the input file, use
+`--clamp-texture-coordinates` to limit them to this range.
 
 ```bash
 citygml-tools clip-textures city.gml --clamp-texture-coordinates
