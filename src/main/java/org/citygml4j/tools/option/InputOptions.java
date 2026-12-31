@@ -7,17 +7,19 @@ package org.citygml4j.tools.option;
 
 import picocli.CommandLine;
 
+import java.util.List;
+
 public class InputOptions implements Option {
-    @CommandLine.Parameters(paramLabel = "<file>",
-            description = "Input file or directory to process (glob patterns supported).")
-    private String file;
+    @CommandLine.Parameters(paramLabel = "<file>", arity = "1",
+            description = "Input files or directories to process (glob patterns supported).")
+    private List<String> files;
 
     @CommandLine.Option(names = "--input-encoding",
             description = "Encoding of input files.")
     private String encoding;
 
-    public String getFile() {
-        return file;
+    public List<String> getFiles() {
+        return files;
     }
 
     public boolean isSetEncoding() {

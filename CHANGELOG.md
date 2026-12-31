@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- All commands now accept several input files, folders and glob patterns.
 - Added `--height-precision` option to the `to-cityjson` command.
 - Added `--fix-ids` option to the `from-cityjson` command for replacing IDs that are not valid in CityGML.
 - The `--lod` option of the `filter-lods` command is now optional for the modes `minimum` and `maximum`.
@@ -20,6 +21,7 @@
 - The `clip-textures` command now only creates JPEG images from JPEG sources unless `--force-jpeg` is used.
 - The `reproject` command now stops if the source and target CRS use different height systems, unless
   `--height-grid`, `--height-offset` or `--keep-height-values` is used. It also adapts implicit geometries to the target CRS.
+- Input files found in a folder or by a glob pattern are now processed in alphabetical order.
 - CityGML output files now use `https` URLs for the default CityGML schema locations.
 
 ### Fixed
@@ -59,6 +61,7 @@
 - Fixed random failures, missing timeseries files and incomplete copies of files larger than 2 GB on Linux when copying
   external resources. Missing files are now reported.
 - Fixed results of a previous run being processed again if the `--output` folder is inside the input folder.
+- Fixed code lists and other XML files being processed as CityGML if the input is a folder or glob pattern.
 - Fixed the `--log-file` option failing if the folder of the log file does not exist.
 - Fixed possible loss of the input file if replacing it with `--overwrite` fails.
 - All commands now warn about LoD4 geometries that are lost when writing CityGML 3.0.

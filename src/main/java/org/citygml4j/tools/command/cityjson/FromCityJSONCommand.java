@@ -89,7 +89,7 @@ public class FromCityJSONCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        Map<InputFile, OutputFile> files = new FileMapper(helper).getFiles(InputFiles.of(inputOptions.getFile())
+        Map<InputFile, OutputFile> files = new FileMapper(helper).getFiles(InputFiles.of(inputOptions.getFiles())
                         .withDefaultGlob("**.{json,jsonl,cityjson}"),
                 file -> OutputFile.of(helper.getOutputDirectory(file, outputOptions)
                         .resolve(FileHelper.replaceFileExtension(file.getFile(), "gml"))));

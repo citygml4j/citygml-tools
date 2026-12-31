@@ -37,7 +37,7 @@ citygml-tools help subset
 
 ## Input files
 
-Most commands take an input file, a folder or a glob pattern.
+The commands take one or more input files, folders or glob patterns.
 
 | Input           | Files that are processed                                             |
 |-----------------|----------------------------------------------------------------------|
@@ -49,30 +49,35 @@ Most commands take an input file, a folder or a glob pattern.
 Glob patterns also support `?` for a single character, `[abc]` for one of several characters, and `{gml,xml}` for
 alternatives. On Windows, use `\` instead of `/` in glob patterns.
 
-The [`merge`](commands/merge.md) command takes several inputs. For [`from-cityjson`](commands/from-cityjson.md), a folder
-stands for all `.json`, `.jsonl` and `.cityjson` files in it.
+Files that are not CityGML files, such as code lists, are skipped unless the file is the only input.
+The same applies to results of a previous run that are stored next to the input files. A file that is found more than once
+is only processed once. The files of a folder or glob pattern are processed in alphabetical order.
+
+For [`from-cityjson`](commands/from-cityjson.md), a folder stands for all `.json`, `.jsonl` and `.cityjson` files in it.
 
 ### Quoting glob patterns
 
 Put glob patterns in quotes. Otherwise, the pattern can be replaced with the names of the matching files before
-citygml-tools sees it. The command then fails with `Unmatched argument` if there is more than one file.
+citygml-tools sees it. This makes no difference for `*.gml`, but `**.gml` then no longer finds files in subfolders.
+On Windows, this can also happen in spite of the quotes. PowerShell needs two pairs of quotes. If files in subfolders are
+still missing, use the folder as input.
 
 === "Linux"
 
     ```bash
-    citygml-tools subset "data/*.gml" --type-name=Building
+    citygml-tools subset "data/**.gml" --type-name=Building
     ```
 
 === "Windows CMD"
 
     ```bat
-    citygml-tools subset "data\*.gml" --type-name=Building
+    citygml-tools subset "data\**.gml" --type-name=Building
     ```
 
 === "PowerShell"
 
     ```powershell
-    citygml-tools subset '"data\*.gml"' --type-name=Building
+    citygml-tools subset '"data\**.gml"' --type-name=Building
     ```
 
 ## Output files

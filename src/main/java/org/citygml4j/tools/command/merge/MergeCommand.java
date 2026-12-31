@@ -12,7 +12,6 @@ import org.citygml4j.tools.CityGMLTools;
 import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.command.Command;
 import org.citygml4j.tools.io.InputFile;
-import org.citygml4j.tools.io.InputFiles;
 import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.option.CityGMLOutputVersion;
@@ -153,7 +152,7 @@ public class MergeCommand implements Command {
 
     private List<InputFile> getInputFiles(OutputFile outputFile) throws ExecutionException {
         List<Path> skipped = new ArrayList<>();
-        List<InputFile> candidates = helper.getInputFiles(InputFiles.of(files)
+        List<InputFile> inputFiles = helper.getInputFiles(helper.createInputFiles(files)
                 .withFilter(path -> {
                     if (isSameFile(path, outputFile.getFile())) {
                         log.warn("Skipping input file " + path + " because it is the output file.");
@@ -164,12 +163,9 @@ public class MergeCommand implements Command {
                     }
                 }));
 
-        Map<Path, InputFile> inputFiles = new LinkedHashMap<>();
-        for (InputFile candidate : candidates) {
-            if (isSameFile(candidate.getFile(), outputFile.getFile())) {
+        for (InputFile inputFile : inputFiles) {
+            if (isSameFile(inputFile.getFile(), outputFile.getFile())) {
                 throw new ExecutionException("The output file " + outputFile + " must not be used as input file.");
-            } else if (inputFiles.putIfAbsent(candidate.getFile(), candidate) != null) {
-                log.info("Merging input file " + candidate + " only once although it was found multiple times.");
             }
         }
 
@@ -177,7 +173,7 @@ public class MergeCommand implements Command {
             throw new ExecutionException("The output file " + outputFile + " is the only input file found.");
         }
 
-        return new ArrayList<>(inputFiles.values());
+        return inputFiles;
     }
 
     private boolean isSameFile(Path file, Path other) {

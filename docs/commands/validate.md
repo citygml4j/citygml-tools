@@ -6,19 +6,19 @@ missing mandatory elements and invalid values. It does not check the geometries,
 ## Synopsis
 
 ```bash
-citygml-tools validate [OPTIONS] <file>
+citygml-tools validate [OPTIONS] <file>...
 ```
 
 ## Options
 
 The [global options](../general-usage.md#global-options) are also available.
 
-| Option                        | Description                                                            | Default value |
-|-------------------------------|------------------------------------------------------------------------|---------------|
-| `<file>`                      | [Input file](../general-usage.md#input-files), folder or glob pattern. |               |
-| `--input-encoding=<encoding>` | [Encoding](../general-usage.md#encoding) of input files.               | From the file |
-| `-e`, `--suppress-errors`     | Do not print the [validation errors](#validation-errors).              |               |
-| `-s`, `--schema=<URI>[,...]`  | Files or URLs of additional [XML schemas](#schemas-of-ades).           |               |
+| Option                        | Description                                                               | Default value |
+|-------------------------------|---------------------------------------------------------------------------|---------------|
+| `<file>...`                   | [Input files](../general-usage.md#input-files), folders or glob patterns. |               |
+| `--input-encoding=<encoding>` | [Encoding](../general-usage.md#encoding) of input files.                  | From the file |
+| `-e`, `--suppress-errors`     | Do not print the [validation errors](#validation-errors).                 |               |
+| `-s`, `--schema=<URI>[,...]`  | Files or URLs of additional [XML schemas](#schemas-of-ades).              |               |
 
 ## Usage
 

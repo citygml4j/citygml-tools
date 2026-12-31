@@ -6,7 +6,7 @@ The `upgrade` command converts CityGML 2.0 and 1.0 files to CityGML 3.0. Other c
 ## Synopsis
 
 ```bash
-citygml-tools upgrade [OPTIONS] <file>
+citygml-tools upgrade [OPTIONS] <file>...
 ```
 
 ## Options
@@ -17,7 +17,7 @@ The [global options](../general-usage.md#global-options) are also available.
 
 | Option                         | Description                                                               | Default value        |
 |--------------------------------|---------------------------------------------------------------------------|----------------------|
-| `<file>`                       | [Input file](../general-usage.md#input-files), folder or glob pattern.    |                      |
+| `<file>...`                    | [Input files](../general-usage.md#input-files), folders or glob patterns. |                      |
 | `--input-encoding=<encoding>`  | [Encoding](../general-usage.md#encoding) of input files.                  | From the file        |
 | `-o`, `--output=<dir>`         | Store [output files](../general-usage.md#output-files) in this directory. | Folder of input file |
 | `--output-encoding=<encoding>` | Encoding to use for output files.                                         | `UTF-8`              |

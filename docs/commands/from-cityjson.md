@@ -6,7 +6,7 @@ CityJSON text sequences (JSON lines).
 ## Synopsis
 
 ```bash
-citygml-tools from-cityjson [OPTIONS] <file>
+citygml-tools from-cityjson [OPTIONS] <file>...
 ```
 
 ## Options
@@ -15,14 +15,14 @@ The [global options](../general-usage.md#global-options) are also available.
 
 ### Input and output options
 
-| Option                              | Description                                                      | Default value        |
-|-------------------------------------|------------------------------------------------------------------|----------------------|
-| `<file>`                            | [Input file](#input-and-output-files), folder or glob pattern.   |                      |
-| `--input-encoding=<encoding>`       | Encoding of input files.                                         | From the file        |
-| `-o`, `--output=<dir>`              | Store [output files](#input-and-output-files) in this directory. | Folder of input file |
-| `--output-encoding=<encoding>`      | Encoding to use for output files.                                | `UTF-8`              |
-| `--[no-]pretty-print`               | Format and indent output files.                                  | `true`               |
-| `-v`, `--citygml-version=<version>` | CityGML version for output: `3.0`, `2.0`, `1.0`.                 | `3.0`                |
+| Option                              | Description                                                       | Default value        |
+|-------------------------------------|-------------------------------------------------------------------|----------------------|
+| `<file>...`                         | [Input files](#input-and-output-files), folders or glob patterns. |                      |
+| `--input-encoding=<encoding>`       | Encoding of input files.                                          | From the file        |
+| `-o`, `--output=<dir>`              | Store [output files](#input-and-output-files) in this directory.  | Folder of input file |
+| `--output-encoding=<encoding>`      | Encoding to use for output files.                                 | `UTF-8`              |
+| `--[no-]pretty-print`               | Format and indent output files.                                   | `true`               |
+| `-v`, `--citygml-version=<version>` | CityGML version for output: `3.0`, `2.0`, `1.0`.                  | `3.0`                |
 
 ### Conversion options
 

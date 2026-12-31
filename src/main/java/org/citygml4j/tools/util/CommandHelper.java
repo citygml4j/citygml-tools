@@ -38,9 +38,15 @@ import org.citygml4j.xml.writer.CityGMLOutputFactory;
 import org.citygml4j.xml.writer.CityGMLWriteException;
 import org.xml.sax.ErrorHandler;
 import org.xmlobjects.schema.SchemaHandler;
+import org.xmlobjects.util.xml.SecureXMLProcessors;
 
 import javax.xml.XMLConstants;
+import javax.xml.namespace.QName;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamReader;
+import java.io.BufferedInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -53,6 +59,7 @@ public class CommandHelper {
     private static final Pattern URI_PATTERN = Pattern.compile("[a-zA-Z][a-zA-Z0-9+.-]+:.*");
     private final Logger log = Logger.getInstance();
     private final Set<String> outputDirs = new HashSet<>();
+    private final Set<Path> skippedInputFiles = new HashSet<>();
     private CityGMLContext cityGMLContext;
     private CityJSONContext cityJSONContext;
 
@@ -240,7 +247,7 @@ public class CommandHelper {
     }
 
     public List<InputFile> getInputFiles(InputOptions options) throws ExecutionException {
-        return getInputFiles(InputFiles.of(options.getFile()));
+        return getInputFiles(createInputFiles(options.getFiles()));
     }
 
     public List<InputFile> getInputFiles(InputOptions options, String suffix) throws ExecutionException {
@@ -249,11 +256,46 @@ public class CommandHelper {
 
     private InputFiles createInputFiles(InputOptions options, String suffix) {
         Pattern suffixPattern = Pattern.compile("(" + suffix + ")$");
-        return InputFiles.of(options.getFile())
+        return InputFiles.of(options.getFiles())
                 .withFilter(path -> {
                     String fileName = FileHelper.stripFileExtension(path);
                     return !suffixPattern.matcher(fileName).find();
-                });
+                }, true)
+                .withFilter(this::isCityGMLFile, true);
+    }
+
+    public InputFiles createInputFiles(List<String> files) {
+        return InputFiles.of(files).withFilter(this::isCityGMLFile, true);
+    }
+
+    private boolean isCityGMLFile(Path file) {
+        QName root = getRootElement(file);
+        if (root == null
+                || "CityModel".equals(root.getLocalPart())
+                || "FeatureCollection".equals(root.getLocalPart())
+                || CityGMLModules.isCityGMLNamespace(root.getNamespaceURI())
+                || ADERegistry.getInstance().getADELoader(CityGMLADELoader.class)
+                .getADEModule(root.getNamespaceURI()) != null) {
+            return true;
+        } else {
+            skippedInputFiles.add(file.toAbsolutePath().normalize());
+            return false;
+        }
+    }
+
+    private QName getRootElement(Path file) {
+        try (InputStream stream = new BufferedInputStream(Files.newInputStream(file))) {
+            XMLStreamReader reader = SecureXMLProcessors.newXMLInputFactory().createXMLStreamReader(stream);
+            while (reader.hasNext()) {
+                if (reader.next() == XMLStreamConstants.START_ELEMENT) {
+                    return reader.getName();
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Failed to read the root element of file " + file + ".");
+        }
+
+        return null;
     }
 
     public Map<InputFile, OutputFile> getFiles(InputOptions options, String suffix, CityGMLOutputOptions outputOptions, OverwriteInputOptions overwriteOptions) throws ExecutionException {
@@ -270,11 +312,17 @@ public class CommandHelper {
 
     public List<InputFile> getInputFiles(InputFiles builder) throws ExecutionException {
         log.debug("Searching for CityGML input files.");
+        skippedInputFiles.clear();
         List<InputFile> inputFiles = builder.find();
+        if (!skippedInputFiles.isEmpty()) {
+            log.info("Skipped " + skippedInputFiles.size() + " file(s) that are not CityGML files.");
+        }
+
         if (inputFiles.isEmpty()) {
             log.warn("No files found at " + String.join(", ", builder.getFiles()) + ".");
         } else if (inputFiles.size() > 1) {
-            log.info("Found " + inputFiles.size() + " file(s) at " + String.join(", ", builder.getFiles()) + ".");
+            log.info("Found " + inputFiles.size() + " file(s)" +
+                    (builder.getFiles().size() == 1 ? " at " + builder.getFiles().getFirst() : "") + ".");
         }
 
         return inputFiles;

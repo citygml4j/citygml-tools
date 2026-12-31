@@ -20,7 +20,6 @@ import org.citygml4j.tools.ExecutionException;
 import org.citygml4j.tools.command.Command;
 import org.citygml4j.tools.io.FileHelper;
 import org.citygml4j.tools.io.InputFile;
-import org.citygml4j.tools.io.InputFiles;
 import org.citygml4j.tools.io.OutputFile;
 import org.citygml4j.tools.logging.Logger;
 import org.citygml4j.tools.option.CityJSONOutputOptions;
@@ -99,7 +98,7 @@ public class ToCityJSONCommand implements Command {
 
     @Override
     public Integer call() throws ExecutionException {
-        Map<InputFile, OutputFile> files = new FileMapper(helper).getFiles(InputFiles.of(inputOptions.getFile()),
+        Map<InputFile, OutputFile> files = new FileMapper(helper).getFiles(helper.createInputFiles(inputOptions.getFiles()),
                 file -> OutputFile.of(helper.getOutputDirectory(file, outputOptions)
                         .resolve(FileHelper.replaceFileExtension(file.getFile(),
                                 outputOptions.isJsonLines() ? "jsonl" : "json"))));

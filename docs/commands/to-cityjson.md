@@ -6,7 +6,7 @@ text sequence (JSON lines).
 ## Synopsis
 
 ```bash
-citygml-tools to-cityjson [OPTIONS] <file>
+citygml-tools to-cityjson [OPTIONS] <file>...
 ```
 
 ## Options
@@ -15,16 +15,16 @@ The [global options](../general-usage.md#global-options) are also available.
 
 ### Input and output options
 
-| Option                               | Description                                                            | Default value        |
-|--------------------------------------|------------------------------------------------------------------------|----------------------|
-| `<file>`                             | [Input file](../general-usage.md#input-files), folder or glob pattern. |                      |
-| `--input-encoding=<encoding>`        | [Encoding](../general-usage.md#encoding) of input files.               | From the file        |
-| `-o`, `--output=<dir>`               | Store [output files](#output-files) in this directory.                 | Folder of input file |
-| `--output-encoding=<encoding>`       | Encoding to use for output files: `UTF-8`, `UTF-16`, `UTF-32`.         | `UTF-8`              |
-| `-v`, `--cityjson-version=<version>` | CityJSON version for output: `2.0`, `1.1`, `1.0`.                      | `2.0`                |
-| `-l`, `--json-lines`                 | Write a [CityJSON text sequence](#json-lines).                         |                      |
-| `--pretty-print`                     | Format and indent output files.                                        |                      |
-| `--html-safe`                        | Write JSON that can be embedded into HTML.                             |                      |
+| Option                               | Description                                                               | Default value        |
+|--------------------------------------|---------------------------------------------------------------------------|----------------------|
+| `<file>...`                          | [Input files](../general-usage.md#input-files), folders or glob patterns. |                      |
+| `--input-encoding=<encoding>`        | [Encoding](../general-usage.md#encoding) of input files.                  | From the file        |
+| `-o`, `--output=<dir>`               | Store [output files](#output-files) in this directory.                    | Folder of input file |
+| `--output-encoding=<encoding>`       | Encoding to use for output files: `UTF-8`, `UTF-16`, `UTF-32`.            | `UTF-8`              |
+| `-v`, `--cityjson-version=<version>` | CityJSON version for output: `2.0`, `1.1`, `1.0`.                         | `2.0`                |
+| `-l`, `--json-lines`                 | Write a [CityJSON text sequence](#json-lines).                            |                      |
+| `--pretty-print`                     | Format and indent output files.                                           |                      |
+| `--html-safe`                        | Write JSON that can be embedded into HTML.                                |                      |
 
 ### Metadata options
 

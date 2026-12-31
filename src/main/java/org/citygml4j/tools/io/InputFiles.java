@@ -23,6 +23,7 @@ public class InputFiles {
     private final List<String> files;
     private String defaultGlob = "**.{gml,xml}";
     private Predicate<Path> filter;
+    private Predicate<Path> listFilter;
 
     private InputFiles(List<String> files) {
         this.files = files.stream().filter(Objects::nonNull).toList();
@@ -49,8 +50,15 @@ public class InputFiles {
     }
 
     public InputFiles withFilter(Predicate<Path> filter) {
+        return withFilter(filter, false);
+    }
+
+    public InputFiles withFilter(Predicate<Path> filter, boolean filterFileLists) {
         if (filter != null) {
             this.filter = this.filter != null ? this.filter.and(filter) : filter;
+            if (filterFileLists) {
+                listFilter = listFilter != null ? listFilter.and(filter) : filter;
+            }
         }
 
         return this;
@@ -58,12 +66,18 @@ public class InputFiles {
 
     public List<InputFile> find() throws ExecutionException {
         List<InputFile> inputFiles = new ArrayList<>();
+        Set<Path> usedFiles = new HashSet<>();
         for (String file : files) {
+            int first = inputFiles.size();
             LinkedList<String> elements = parse(file);
             Path path = Paths.get(elements.pop()).toAbsolutePath().normalize();
 
             if (elements.isEmpty() && Files.isRegularFile(path)) {
-                inputFiles.add(InputFile.of(path));
+                if (files.size() > 1 && listFilter != null && !listFilter.test(path)) {
+                    Logger.getInstance().info("Skipping file " + path + ".");
+                } else {
+                    add(InputFile.of(path), inputFiles, usedFiles);
+                }
             } else {
                 // construct a glob pattern from the path and the truncated elements
                 String glob = "glob:" + path;
@@ -75,17 +89,27 @@ public class InputFiles {
 
                 try {
                     // find files matching the pattern
-                    find(path, glob, inputFiles);
+                    find(path, glob, inputFiles, usedFiles);
                 } catch (IOException e) {
                     throw new ExecutionException("Failed to create list of input files.", e);
                 }
             }
+
+            inputFiles.subList(first, inputFiles.size()).sort(Comparator.comparing(InputFile::getFile));
         }
 
         return inputFiles;
     }
 
-    private void find(Path path, String glob, List<InputFile> inputFiles) throws IOException {
+    private void add(InputFile inputFile, List<InputFile> inputFiles, Set<Path> usedFiles) {
+        if (usedFiles.add(inputFile.getFile())) {
+            inputFiles.add(inputFile);
+        } else {
+            Logger.getInstance().info("Using input file " + inputFile + " only once although it was found multiple times.");
+        }
+    }
+
+    private void find(Path path, String glob, List<InputFile> inputFiles, Set<Path> usedFiles) throws IOException {
         PathMatcher matcher = FileSystems.getDefault().getPathMatcher(glob.replace("\\", "\\\\"));
         Files.walkFileTree(path, EnumSet.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE,
                 new SimpleFileVisitor<>() {
@@ -95,7 +119,7 @@ public class InputFiles {
                             if (filter != null && !filter.test(file)) {
                                 Logger.getInstance().debug("Skipping file " + file.toAbsolutePath() + ".");
                             } else {
-                                inputFiles.add(InputFile.of(file, path));
+                                add(InputFile.of(file, path), inputFiles, usedFiles);
                             }
                         }
 

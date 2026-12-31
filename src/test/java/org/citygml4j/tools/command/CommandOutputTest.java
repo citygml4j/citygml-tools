@@ -57,6 +57,83 @@ public class CommandOutputTest {
         assertEquals(List.of("a.gml", "out", "out/a.gml"), files());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"remove-apps", "to-local-apps", "change-height --offset=5", "filter-lods -l 2,4",
+            "reproject --target-crs=25833", "clip-textures", "upgrade", "apply-xslt -x copy.xsl",
+            "subset --type-name=Building", "to-cityjson"})
+    void otherXMLFilesInFoldersAreSkipped(String command) throws Exception {
+        write(dir.resolve("a.gml"), "A");
+        Files.createDirectory(dir.resolve("codelists"));
+        String codeList = "<gml:Dictionary xmlns:gml=\"http://www.opengis.net/gml\" gml:id=\"D\"><gml:name>D</gml:name></gml:Dictionary>";
+        Path file = Files.writeString(dir.resolve("codelists").resolve("roof.xml"), codeList);
+        Path output = tempDir.resolve("out");
+
+        assertEquals(CommandLine.ExitCode.OK, execute(command, "-o", output.toString(), dir.toString()));
+        assertTrue(Files.isDirectory(output));
+        assertFalse(Files.exists(output.resolve("codelists")));
+
+        if (!command.equals("to-cityjson")) {
+            assertEquals(CommandLine.ExitCode.OK, execute(command, "--overwrite", dir.toString()));
+        }
+
+        assertEquals(codeList, Files.readString(file));
+        assertEquals(List.of("a.gml", "codelists", "codelists/roof.xml"), files());
+    }
+
+    @Test
+    void severalInputFilesAreProcessed() throws Exception {
+        write(dir.resolve("a.gml"), "A");
+        write(dir.resolve("b.gml"), "B");
+        Files.writeString(dir.resolve("c.xml"), "<codeList/>");
+        String[] expected = {"a.gml", "a__subset.gml", "b.gml", "b__subset.gml", "c.xml"};
+
+        for (int i = 0; i < 2; i++) {
+            List<String> args = new ArrayList<>(List.of("--type-name=Building"));
+            files().forEach(file -> args.add(dir.resolve(file).toString()));
+            assertEquals(CommandLine.ExitCode.OK, execute("subset", args.toArray(String[]::new)));
+            assertEquals(List.of(expected), files());
+        }
+    }
+
+    @Test
+    void severalInputFilesCanBeFollowedByGroups() throws Exception {
+        write(dir.resolve("a.gml"), "A");
+        write(dir.resolve("b.gml"), "B");
+        Path output = tempDir.resolve("out");
+
+        assertEquals(CommandLine.ExitCode.OK, execute("subset", "-o", output.toString(), dir.resolve("a.gml").toString(),
+                dir.resolve("b.gml").toString(), "group", "--name=x", "--type-name=Building", "group", "--id=A"));
+
+        try (Stream<Path> stream = Files.list(output)) {
+            assertEquals(List.of("a_2.gml", "a_x.gml", "b_2.gml", "b_x.gml"),
+                    stream.map(path -> path.getFileName().toString()).sorted().toList());
+        }
+    }
+
+    @Test
+    void repeatedInputFileIsProcessedOnce() throws Exception {
+        Path file = dir.resolve("a.gml");
+        write(file, "A");
+
+        assertEquals(CommandLine.ExitCode.OK, execute("change-height --offset=5", "-O", file.toString(), dir.toString()));
+
+        String content = Files.readString(file);
+        assertTrue(content.contains("5700010.0 15.0"));
+        assertFalse(content.contains("5700010.0 20.0"));
+    }
+
+    @Test
+    void repeatedSkippedFileIsCountedOnce() throws Exception {
+        write(dir.resolve("a.gml"), "A");
+        Files.writeString(dir.resolve("c.xml"), "<codeList/>");
+        Path logFile = tempDir.resolve("run.log");
+
+        assertEquals(CommandLine.ExitCode.OK, execute("subset", "-o", tempDir.resolve("out").toString(),
+                "--log-file", logFile.toString(), dir.toString(), dir.toString()));
+
+        assertTrue(Files.readString(logFile).contains("Skipped 1 file(s) that are not CityGML files."));
+    }
+
     @Test
     void missingLogFileDirectoryIsCreated() throws Exception {
         write(dir.resolve("a.gml"), "A");

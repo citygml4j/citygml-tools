@@ -6,8 +6,8 @@ city objects can be selected by type, ID and bounding box. Several subsets can b
 ## Synopsis
 
 ```bash
-citygml-tools subset [OPTIONS] [FILTER_OPTIONS] <file>
-citygml-tools subset [OPTIONS] <file> group [FILTER_OPTIONS] ...
+citygml-tools subset [OPTIONS] [FILTER_OPTIONS] <file>...
+citygml-tools subset [OPTIONS] <file>... group [FILTER_OPTIONS] ...
 ```
 
 The first form creates one subset, the second form creates [one subset per `group`](#creating-multiple-subsets).
@@ -20,7 +20,7 @@ The [global options](../general-usage.md#global-options) are also available.
 
 | Option                              | Description                                                               | Default value         |
 |-------------------------------------|---------------------------------------------------------------------------|-----------------------|
-| `<file>`                            | [Input file](../general-usage.md#input-files), folder or glob pattern.    |                       |
+| `<file>...`                         | [Input files](../general-usage.md#input-files), folders or glob patterns. |                       |
 | `--input-encoding=<encoding>`       | [Encoding](../general-usage.md#encoding) of input files.                  | From the file         |
 | `-d`, `--duplicate-mode=<mode>`     | [Duplicate mode](#creating-multiple-subsets): `allow`, `first`.           | `allow`               |
 | `-o`, `--output=<dir>`              | Store [output files](../general-usage.md#output-files) in this directory. | Folder of input file  |

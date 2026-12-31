@@ -41,8 +41,8 @@ import java.util.stream.IntStream;
 @CommandLine.Command(name = "subset",
         description = "Create subsets of top-level city objects.",
         customSynopsis = {
-                "citygml-tools subset [OPTIONS] [FILTER_OPTIONS] <file>",
-                "       citygml-tools subset [OPTIONS] <file> group [FILTER_OPTIONS] ..."
+                "citygml-tools subset [OPTIONS] [FILTER_OPTIONS] <file>...",
+                "       citygml-tools subset [OPTIONS] <file>... group [FILTER_OPTIONS] ..."
         },
         footer = {
                 "%nModes:",

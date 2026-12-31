@@ -6,7 +6,7 @@ the extent and the appearance themes. The statistics are printed to the console 
 ## Synopsis
 
 ```bash
-citygml-tools stats [OPTIONS] <file>
+citygml-tools stats [OPTIONS] <file>...
 ```
 
 ## Options
@@ -15,10 +15,10 @@ The [global options](../general-usage.md#global-options) are also available.
 
 ### Input options
 
-| Option                        | Description                                                            | Default value |
-|-------------------------------|------------------------------------------------------------------------|---------------|
-| `<file>`                      | [Input file](../general-usage.md#input-files), folder or glob pattern. |               |
-| `--input-encoding=<encoding>` | [Encoding](../general-usage.md#encoding) of input files.               | From the file |
+| Option                        | Description                                                               | Default value |
+|-------------------------------|---------------------------------------------------------------------------|---------------|
+| `<file>...`                   | [Input files](../general-usage.md#input-files), folders or glob patterns. |               |
+| `--input-encoding=<encoding>` | [Encoding](../general-usage.md#encoding) of input files.                  | From the file |
 
 ### Content options
 
