@@ -7,6 +7,11 @@
 citygml-tools is a command line utility that bundles several operations for processing
 [CityGML](https://www.ogc.org/standards/citygml) files.
 
+## Documentation
+
+The user documentation is available at https://citygml4j.github.io/citygml-tools/. It explains how to install and use
+citygml-tools and describes all commands with their options.
+
 ## License
 
 citygml-tools is licensed under the [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0).
@@ -85,7 +90,7 @@ The `from-cityjson` and `to-cityjson` commands support [CityJSON](https://www.ci
 
 ## System requirements
 
-* Java 21 or higher
+* Java 21 or higher (version 2.5.0: Java 17 or higher)
 
 citygml-tools can be run on any platform providing appropriate Java support.
 
@@ -112,14 +117,15 @@ most recent unreleased snapshot of citygml-tools, use `edge` as tag.
 
 Using citygml-tools via Docker is simple:
 
-     > docker run --rm citygml-tools
+     > docker run --rm citygml4j/citygml-tools
 
-This will show the help message and all available commands of citygml-tools.
+This will show the help message and all available commands of citygml-tools. If you have built the image yourself as
+shown above, use `citygml-tools` as image name instead.
 
 The following command mounts a local directory at `/data` using the `-v` parameter and runs the `to-cityjson` command
 of citygml-tools to convert all CityGML files in the mounted volume into CityJSON.
 
-    > docker run --rm -u 1000 -v /path/to/your/data:/data citygml-tools to-cityjson *.gml
+    > docker run --rm -u 1000 -v /path/to/your/data:/data citygml4j/citygml-tools to-cityjson "*.gml"
 
 Note that `/data` is the default working directory inside the container. Relative paths to input files like
 in the above example are automatically resolved against `/data` by citygml-tools. If you mount your local directory at
