@@ -36,7 +36,6 @@ import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -101,19 +100,26 @@ public class CityGMLTools implements Command, CommandLine.IVersionProvider {
     private String subCommandName;
 
     static {
-        String appHomeEnv = System.getenv("APP_HOME");
-        if (appHomeEnv == null) {
-            appHomeEnv = ".";
+        try {
+            APP_HOME = getAppHome();
+            WORKING_DIR = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to initialize application directories.", e);
         }
 
-        String workingDirEnv = System.getenv("WORKING_DIR");
-        if (workingDirEnv == null) {
-            workingDirEnv = ".";
-        }
-
-        APP_HOME = Paths.get(appHomeEnv).toAbsolutePath().normalize();
-        WORKING_DIR = Paths.get(workingDirEnv).toAbsolutePath().normalize();
         System.setProperty("picocli.disable.closures", "true");
+    }
+
+    private static Path getAppHome() throws Exception {
+        Path location = Path.of(CityGMLTools.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        if (Files.isRegularFile(location)
+                && location.getParent() != null
+                && location.getParent().getFileName().toString().equals("lib")
+                && location.getParent().getParent() != null) {
+            return location.getParent().getParent().toAbsolutePath().normalize();
+        }
+
+        return Path.of(".").toAbsolutePath().normalize();
     }
 
     public static void main(String[] args) {

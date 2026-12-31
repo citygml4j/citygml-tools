@@ -22,6 +22,7 @@
 - The `reproject` command now stops if the source and target CRS use different height systems, unless
   `--height-grid`, `--height-offset` or `--keep-height-values` is used. It also adapts implicit geometries to the target CRS.
 - Input files found in a folder or by a glob pattern are now processed in alphabetical order.
+- The start scripts no longer set the `APP_HOME` and `WORKING_DIR` environment variables.
 - CityGML output files now use `https` URLs for the default CityGML schema locations.
 
 ### Fixed
