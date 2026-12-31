@@ -10,6 +10,7 @@ import org.citygml4j.core.model.cityobjectgroup.RoleProperty;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.AbstractPhysicalSpace;
 import org.citygml4j.core.model.core.ImplicitGeometry;
+import org.citygml4j.core.model.core.TransformationMatrix4x4;
 import org.citygml4j.core.model.deprecated.bridge.DeprecatedPropertiesOfAbstractBridge;
 import org.citygml4j.core.model.deprecated.bridge.DeprecatedPropertiesOfBridgeConstructiveElement;
 import org.citygml4j.core.model.deprecated.building.DeprecatedPropertiesOfAbstractBuilding;
@@ -17,8 +18,15 @@ import org.citygml4j.core.model.deprecated.cityfurniture.DeprecatedPropertiesOfC
 import org.citygml4j.core.model.deprecated.generics.DeprecatedPropertiesOfGenericOccupiedSpace;
 import org.citygml4j.core.model.deprecated.tunnel.DeprecatedPropertiesOfAbstractTunnel;
 import org.xmlobjects.gml.model.base.AbstractGML;
+import org.xmlobjects.gml.model.geometry.DirectPosition;
+import org.xmlobjects.gml.model.geometry.DirectPositionList;
+import org.xmlobjects.gml.model.geometry.Envelope;
 import org.xmlobjects.gml.model.geometry.GeometryProperty;
+import org.xmlobjects.gml.model.geometry.primitives.LineString;
+import org.xmlobjects.gml.model.geometry.primitives.Point;
+import org.xmlobjects.gml.model.geometry.primitives.PointProperty;
 import org.xmlobjects.gml.util.id.DefaultIdCreator;
+import org.xmlobjects.gml.util.matrix.Matrix;
 
 import java.util.List;
 
@@ -42,6 +50,13 @@ public class FeatureHelper {
         return property != null && property.getObject() == null && property.getHref() != null ?
                 getIdFromReference(property.getHref()) :
                 null;
+    }
+
+    public static Envelope computeEnvelope(Envelope template, Matrix matrix, List<Double> referencePoint) {
+        LineString diagonal = new LineString(new DirectPositionList(template.toCoordinateList3D()));
+        return new ImplicitGeometry(new GeometryProperty<>(diagonal),
+                new PointProperty(new Point(new DirectPosition(referencePoint))),
+                new TransformationMatrix4x4(matrix)).computeEnvelope();
     }
 
     public static List<String> getGroupMemberIds(CityObjectGroup group) {

@@ -8,17 +8,10 @@ package org.citygml4j.tools.command.cityjson;
 import org.citygml4j.core.model.appearance.Appearance;
 import org.citygml4j.core.model.core.AbstractFeature;
 import org.citygml4j.core.model.core.ImplicitGeometry;
-import org.citygml4j.core.model.core.TransformationMatrix4x4;
 import org.citygml4j.core.visitor.ObjectWalker;
 import org.citygml4j.tools.util.FeatureHelper;
 import org.xmlobjects.gml.model.geometry.AbstractGeometry;
-import org.xmlobjects.gml.model.geometry.DirectPosition;
-import org.xmlobjects.gml.model.geometry.DirectPositionList;
 import org.xmlobjects.gml.model.geometry.Envelope;
-import org.xmlobjects.gml.model.geometry.GeometryProperty;
-import org.xmlobjects.gml.model.geometry.primitives.LineString;
-import org.xmlobjects.gml.model.geometry.primitives.Point;
-import org.xmlobjects.gml.model.geometry.primitives.PointProperty;
 import org.xmlobjects.gml.util.matrix.Matrix;
 
 import java.util.ArrayList;
@@ -63,7 +56,7 @@ class ExtentBuilder {
             if (template != null) {
                 Envelope envelope = envelopes.computeIfAbsent(reference.id(), v -> template.computeEnvelope());
                 if (envelope.isValid()) {
-                    extent.include(computeEnvelope(reference, envelope));
+                    extent.include(FeatureHelper.computeEnvelope(envelope, reference.matrix(), reference.referencePoint()));
                 }
             }
         }
@@ -79,12 +72,5 @@ class ExtentBuilder {
         }
 
         return coordinates;
-    }
-
-    private Envelope computeEnvelope(TemplateReference reference, Envelope template) {
-        LineString diagonal = new LineString(new DirectPositionList(template.toCoordinateList3D()));
-        return new ImplicitGeometry(new GeometryProperty<>(diagonal),
-                new PointProperty(new Point(new DirectPosition(reference.referencePoint()))),
-                new TransformationMatrix4x4(reference.matrix())).computeEnvelope();
     }
 }

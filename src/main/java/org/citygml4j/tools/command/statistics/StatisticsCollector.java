@@ -40,6 +40,7 @@ public class StatisticsCollector {
     private final Deque<FeatureInfo> featureInfos = new ArrayDeque<>();
     private final Deque<SrsInfo> srsInfos = new ArrayDeque<>();
     private final Set<String> geometryIds = new HashSet<>();
+    private final Map<String, Envelope> templateEnvelopes = new HashMap<>();
     private final Matcher lodMatcher = CityGMLPatterns.LOD_FROM_PROPERTY_NAME.matcher("");
     private final String DEFAULT_SRS_NAME = "unknown";
     private final String APPEARANCE_PREFIX = "app";
@@ -157,6 +158,7 @@ public class StatisticsCollector {
             getLodFromPropertyName(parent);
 
             if (computeEnvelope) {
+                Envelope templateEnvelope = null;
                 String reference = FeatureHelper.getTemplateReference(implicitGeometry);
                 if (reference != null) {
                     if (templates == null) {
@@ -166,6 +168,7 @@ public class StatisticsCollector {
                     AbstractGeometry template = templates.get(reference);
                     if (template != null) {
                         implicitGeometry.getRelativeGeometry().setReferencedObjectIfValid(template);
+                        templateEnvelope = templateEnvelopes.computeIfAbsent(reference, v -> template.computeEnvelope());
                     }
                 }
 
@@ -174,7 +177,7 @@ public class StatisticsCollector {
                         getSrsName(implicitGeometry.getReferencePoint().getObject()) :
                         getCurrentSrsName();
 
-                statistics.getExtent(srsName).include(implicitGeometry.computeEnvelope());
+                statistics.getExtent(srsName).include(computeEnvelope(implicitGeometry, templateEnvelope));
             }
 
             if (implicitGeometry.isSetAppearances()) {
@@ -184,6 +187,18 @@ public class StatisticsCollector {
             statistics.setHasImplicitGeometries(true);
             implicitGeometry.accept(statisticsWalker);
         }
+    }
+
+    private Envelope computeEnvelope(ImplicitGeometry implicitGeometry, Envelope templateEnvelope) {
+        return templateEnvelope != null
+                && templateEnvelope.isValid()
+                && implicitGeometry.getTransformationMatrix() != null
+                && implicitGeometry.getReferencePoint() != null
+                && implicitGeometry.getReferencePoint().getObject() != null ?
+                FeatureHelper.computeEnvelope(templateEnvelope,
+                        implicitGeometry.getTransformationMatrix().getValue(),
+                        implicitGeometry.getReferencePoint().getObject().toCoordinateList3D()) :
+                implicitGeometry.computeEnvelope();
     }
 
     public void collect(AbstractGenericAttribute<?> genericAttribute) {

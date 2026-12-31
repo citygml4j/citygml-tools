@@ -77,6 +77,20 @@ public class StatsCommandTest {
     }
 
     @Test
+    void extentIncludesSharedTemplates() throws Exception {
+        String template = "<core:relativeGMLGeometry><gml:MultiSurface gml:id=\"M\">" + member(polygon("P"))
+                + "</gml:MultiSurface></core:relativeGMLGeometry>";
+        String reference = "<core:relativeGMLGeometry xlink:href=\"#M\"/>";
+        String identity = "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1";
+        String rotated = "0 -5000 0 0 5000 0 0 0 0 0 1 0 0 0 0 1";
+
+        JsonNode extent = stats(tree("T1", template) + tree("T2", reference).replace(identity, rotated), "-c").path("extent");
+        assertEquals(6, extent.size());
+        assertEquals(stats(tree("T1", template) + tree("T2", template).replace(identity, rotated), "-c").path("extent"), extent);
+        assertNotEquals(stats(tree("T1", template), "-c").path("extent"), extent);
+    }
+
+    @Test
     void reliefLodsAreReported() throws Exception {
         JsonNode report = stats("""
                 <core:cityObjectMember>
