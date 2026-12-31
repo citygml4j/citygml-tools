@@ -92,7 +92,7 @@ public class GlobalObjectReader {
                         if (types.contains(GlobalObjectType.APPEARANCE)) {
                             globalObjects.add((Appearance) feature, reader.getName());
                         }
-                    } else if (feature instanceof CityObjectGroup) {
+                    } else if (feature.getClass() == CityObjectGroup.class) {
                         if (types.contains(GlobalObjectType.CITY_OBJECT_GROUP)) {
                             globalObjects.add((CityObjectGroup) feature, reader.getName());
                         }
