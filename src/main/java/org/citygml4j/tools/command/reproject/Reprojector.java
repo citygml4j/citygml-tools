@@ -184,8 +184,14 @@ public class Reprojector {
     private void run(Runnable runnable) throws ExecutionException {
         try {
             runnable.run();
-        } catch (ReprojectException e) {
-            throw e.getCause();
+        } catch (RuntimeException e) {
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof ReprojectException exception) {
+                    throw exception.getCause();
+                }
+            }
+
+            throw e;
         }
     }
 
