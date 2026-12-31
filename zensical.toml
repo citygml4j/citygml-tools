@@ -29,8 +29,13 @@ nav = [
   ] },
 ]
 
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
 [project.theme]
 language = "en"
+custom_dir = "overrides"
 features = [
   "content.code.copy",
   "content.tabs.link",

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block outdated %}
+  {% if config.site_url is endingwith("/edge") or config.site_url is endingwith("/edge/") %}
+    This is the documentation of the development version. It may describe features that have not been released yet.
+  {% else %}
+    This is the documentation of an older version.
+    <a href="{{ '../' ~ base_url }}"><strong>Go to the latest version.</strong></a>
+  {% endif %}
+{% endblock %}

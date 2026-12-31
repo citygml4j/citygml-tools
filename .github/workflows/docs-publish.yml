@@ -1,0 +1,70 @@
+name: docs-publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published docs version to update from the selected branch (edge or a major version such as 3)
+        required: true
+        default: edge
+  push:
+    branches:
+      - master
+    paths:
+      - docs/**
+      - overrides/**
+      - zensical.toml
+      - .github/workflows/docs-publish.yml
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs-publish
+
+env:
+  ZENSICAL: zensical==0.1.8
+  MIKE: https://github.com/squidfunk/mike/releases/download/2.2.0%2Bzensical-0.1.2/mike-2.2.0%2Bzensical.0.1.2-py3-none-any.whl#sha256=2a9fe25e6e496272068030d212c0a15fb2d9289d078ed613993e5f9147607c42
+
+jobs:
+  publish:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install Zensical and mike
+        run: pip install "$ZENSICAL" "$MIKE"
+      - name: Set git user
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Publish release docs
+        if: github.event_name == 'release'
+        run: |
+          VERSION="${TAG#v}"
+          MAJOR="${VERSION%%.*}"
+          mike deploy --push --update-aliases --title "$MAJOR.x" "$MAJOR" latest
+          mike set-default --push latest
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+      - name: Publish edge docs
+        if: github.event_name == 'push' || inputs.version == 'edge'
+        run: |
+          mike deploy --push edge
+          mike list latest || mike set-default --push edge
+      - name: Update published docs
+        if: github.event_name == 'workflow_dispatch' && inputs.version != 'edge'
+        run: |
+          mike list "$VERSION"
+          mike deploy --push "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
