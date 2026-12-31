@@ -33,7 +33,8 @@
 - Fixed several issues of the `subset` command with the `--overwrite`, `--bbox`, `--limit` and `--duplicate-mode` options,
   and the help of its `group` subcommand.
 - Fixed the `to-cityjson` command losing templates and the CRS, ignoring the `--epsg` and `--compute-extent` options in
-  some cases, and overwriting input and output files. It now also warns about geometries that cannot be converted.
+  some cases, and overwriting input and output files. It now also warns about geometries that cannot be converted
+  and duplicate IDs.
 - Fixed the `from-cityjson` command failing on large integers, losing geometries, appearances and child objects, and
   overwriting input and output files. It now also warns about a missing CRS and invalid IDs.
 - Fixed the `clip-textures` command losing or overwriting texture images, breaking references to textures, and failing

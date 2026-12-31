@@ -192,9 +192,28 @@ public class ToCityJSONCommandTest {
         }
     }
 
-    private String log(String members) throws Exception {
+    @Test
+    void duplicateIdsAreReported() throws Exception {
+        String installation = "<bldg:outerBuildingInstallation><bldg:BuildingInstallation gml:id=\"A\"/></bldg:outerBuildingInstallation>";
+
+        assertTrue(log(building("A", "") + building("A", installation)).contains("Found 2 city object(s) with an ID"));
+        assertFalse(log(building("A", "") + building("A", ""), "-l").contains("with an ID"));
+        assertTrue(log(building("A", installation), "-l").contains("Found 1 city object(s) with an ID"));
+    }
+
+    @Test
+    void duplicateIdsOfSemanticSurfacesAreNotReported() throws Exception {
+        String wall = "<bldg:boundedBy><bldg:WallSurface gml:id=\"W\"/></bldg:boundedBy>";
+
+        assertFalse(log(building("A", wall) + building("B", wall)).contains("with an ID"));
+    }
+
+    private String log(String members, String... options) throws Exception {
         Path logFile = tempDir.resolve("log.txt");
-        convert(members, "--log-file", logFile.toString());
+        Files.deleteIfExists(logFile);
+        List<String> args = new ArrayList<>(List.of(options));
+        args.addAll(List.of("--log-file", logFile.toString()));
+        convert(members, args.toArray(new String[0]));
         return Files.readString(logFile);
     }
 

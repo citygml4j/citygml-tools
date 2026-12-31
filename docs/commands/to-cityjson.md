@@ -106,6 +106,12 @@ CityJSON does not support LoD4, so LoD4 geometries are written as LoD3. If a cit
 are kept and the LoD4 geometries are skipped with a warning. To choose the LoD yourself, use
 [`filter-lods`](filter-lods.md) first.
 
+### Duplicate IDs
+
+The IDs of city objects must be unique in a CityJSON file. If the CityGML file uses an ID more than once, a warning is
+logged. The IDs are not changed, so programs that read the CityJSON file may lose city objects with the same ID. Correct
+the IDs in the CityGML file first. With `--json-lines`, IDs only have to be unique within the same top-level city object.
+
 ### Implicit geometries
 
 Implicit geometries are used for shapes that occur many times, such as trees. They are written as template geometries of

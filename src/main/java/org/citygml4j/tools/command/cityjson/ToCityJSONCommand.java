@@ -151,6 +151,7 @@ public class ToCityJSONCommand implements Command {
                     .read(inputFile, inputOptions.getEncoding(), helper.getCityGMLContext());
 
             DroppedGeometryTracker geometryTracker = new DroppedGeometryTracker(globalObjects);
+            DuplicateIdTracker duplicateIdTracker = new DuplicateIdTracker(outputOptions.isJsonLines());
 
             try (CityGMLReader reader = helper.createSkippingCityGMLReader(in, inputFile, inputOptions,
                     "CityObjectGroup", "Appearance");
@@ -176,6 +177,7 @@ public class ToCityJSONCommand implements Command {
                     }
 
                     for (CityObjectGroup group : globalObjects.getCityObjectGroups()) {
+                        duplicateIdTracker.add(group);
                         geometryTracker.add(group);
                         resourceCopier.process(group);
                         writer.withGlobalCityObjectGroup(group);
@@ -188,6 +190,7 @@ public class ToCityJSONCommand implements Command {
                     while (reader.hasNext()) {
                         AbstractFeature feature = reader.next();
                         templateIdAssigner.assignIds(feature);
+                        duplicateIdTracker.add(feature);
                         geometryTracker.add(feature);
                         resourceCopier.process(feature);
                         writer.writeCityObject(feature);
@@ -200,6 +203,7 @@ public class ToCityJSONCommand implements Command {
             }
 
             geometryTracker.report();
+            duplicateIdTracker.report();
         }
 
         return CommandLine.ExitCode.OK;
