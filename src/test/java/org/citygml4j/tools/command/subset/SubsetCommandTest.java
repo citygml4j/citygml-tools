@@ -164,6 +164,17 @@ public class SubsetCommandTest {
     }
 
     @Test
+    void appearancesOfSolidsAreRemoved() throws Exception {
+        String solid = "<bldg:lod1Solid><gml:Solid gml:id=\"S\"/></bldg:lod1Solid>";
+        write("<core:cityObjectMember><bldg:Building gml:id=\"A\">" + solid + "</bldg:Building></core:cityObjectMember>"
+                + "<core:cityObjectMember><bldg:Building gml:id=\"B\"/></core:cityObjectMember>"
+                + globalAppearance(MATERIAL.replace("#P", "#S")));
+
+        assertSubset(subset("--id", "B"), List.of("B"), List.of());
+        assertSubset(subset("--id", "A"), List.of("A"), List.of("S"));
+    }
+
+    @Test
     void duplicatesDoNotUseUpLimit() throws Exception {
         write(BUILDINGS);
 

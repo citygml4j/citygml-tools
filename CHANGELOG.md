@@ -31,7 +31,7 @@
 - Fixed the `merge` command losing the CRS, overwriting input and resource files, breaking external references, and
   ignoring the `--library-objects` and `--point-files` options.
 - Fixed several issues of the `subset` command with the `--overwrite`, `--bbox`, `--limit` and `--duplicate-mode` options,
-  and the help of its `group` subcommand.
+  and the help of its `group` subcommand. Appearances of removed solids and ADE geometries are now also removed.
 - Fixed the `to-cityjson` command losing templates and the CRS, ignoring the `--epsg` and `--compute-extent` options in
   some cases, and overwriting input and output files. It now also warns about geometries that cannot be converted
   and duplicate IDs.
@@ -51,8 +51,8 @@
   the appearances of implicit geometries, and overwriting reports.
 - Fixed the `upgrade` command losing appearances of geometries shared between city objects and leaving broken references.
   It now also warns about geometries that are skipped.
-- Fixed the `filter-lods` command not filtering raster reliefs and LoD4 terrain intersection curves, and losing city
-  object groups without members. It now also warns about LoD4 geometries that CityGML 3.0 does not support.
+- Fixed the `filter-lods` command not filtering raster reliefs and LoD4 terrain intersection curves, losing city
+  object groups without members, and leaving appearances of removed solids and ADE geometries. It now also warns about LoD4 geometries that CityGML 3.0 does not support.
 - Fixed the `validate` command stopping at files that are not well-formed, failing on large files with Java 24 or higher,
   and ignoring the `--input-encoding` option.
 - Fixed the `apply-xslt` command failing on stylesheets that load other local files, writing content added to the city

@@ -175,7 +175,7 @@ public class LodFilter {
 
             removeGeometries(geometries, featureInfo, featureMode);
             new ReferencedGeometryKeeper().process(feature);
-            remove = removeEmptyFeatures(feature, featureInfo, removedFeatureIds, featureMode);
+            remove = removeEmptyFeatures(feature, featureInfo, removedFeatureIds, geometries, featureMode);
             removeAppearances(geometries, remove, feature);
             removeFeatureProperties(removedFeatureIds, remove, feature);
 
@@ -217,10 +217,10 @@ public class LodFilter {
         }
     }
 
-    private boolean removeEmptyFeatures(AbstractFeature feature, FeatureInfo featureInfo, Set<String> removedFeatureIds, FeatureMode featureMode) {
+    private boolean removeEmptyFeatures(AbstractFeature feature, FeatureInfo featureInfo, Set<String> removedFeatureIds, List<AbstractProperty<?>> geometries, FeatureMode featureMode) {
         boolean empty = true;
         for (AbstractFeature child : featureInfo.getChildren(feature)) {
-            if (!removeEmptyFeatures(child, featureInfo, removedFeatureIds,
+            if (!removeEmptyFeatures(child, featureInfo, removedFeatureIds, geometries,
                     featureMode == FeatureMode.KEEP_TOP_LEVEL_FEATURE ?
                             FeatureMode.DELETE_EMPTY_FEATURES :
                             featureMode)) {
@@ -245,11 +245,25 @@ public class LodFilter {
                     removedFeatureIds.add(feature.getId());
                 }
 
+                collectGeometries(feature, geometries);
                 return true;
             }
         }
 
         return false;
+    }
+
+    private void collectGeometries(AbstractFeature feature, List<AbstractProperty<?>> geometries) {
+        feature.accept(new ObjectWalker() {
+            @Override
+            public void visit(GeometryProperty<?> property) {
+                geometries.add(property);
+            }
+
+            @Override
+            public void visit(ImplicitGeometry implicitGeometry) {
+            }
+        });
     }
 
     private void removeAppearances(List<AbstractProperty<?>> geometries, boolean remove, AbstractFeature root) {

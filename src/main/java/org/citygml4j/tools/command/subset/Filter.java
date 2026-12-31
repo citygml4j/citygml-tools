@@ -302,6 +302,8 @@ public class Filter {
             if (removeGroupMembers && groupRemover != null) {
                 groupRemover.removeMembers(feature);
             }
+
+            super.visit(feature);
         }
 
         @Override
