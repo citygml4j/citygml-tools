@@ -172,3 +172,42 @@ IDs with `--log-level=debug`.
 The output file uses the CityGML version of the input file unless you specify another version with `--citygml-version`.
 CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning when converting to 3.0. Use the
 [`upgrade`](upgrade.md) command to keep them as LoD3.
+
+## Examples
+
+### Buildings of an area from several files
+
+Extract all buildings that are completely inside an area from the files in the folder `data`, and store them as CityGML 2.0
+in the folder `center`:
+
+```bash
+citygml-tools subset data --type-name=Building --bbox=3500,5800,3600,5900 --bbox-mode=within --citygml-version=2.0 --output=center
+```
+
+### Adjacent areas without duplicates
+
+Split a file into two adjacent areas. City objects on the common border are only written to the first one:
+
+=== "Linux"
+
+    ```bash
+    citygml-tools subset city.gml --duplicate-mode=first \
+        group --name=west --bbox=3500,5800,3600,5900 \
+        group --name=east --bbox=3600,5800,3700,5900
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools subset city.gml --duplicate-mode=first ^
+        group --name=west --bbox=3500,5800,3600,5900 ^
+        group --name=east --bbox=3600,5800,3700,5900
+    ```
+
+### Small test file without vegetation
+
+Write the first 1000 city objects that are not vegetation to the folder `sample`:
+
+```bash
+citygml-tools subset city.gml --type-name=SolitaryVegetationObject,PlantCover --invert --limit=1000 --output=sample
+```

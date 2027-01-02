@@ -87,3 +87,22 @@ citygml-tools upgrade city.gml --add-object-relations
 ```
 
 Use `--no-resolve-geometry-references` and `--no-resolve-cross-lod-references` to keep the references.
+
+## Examples
+
+### Upgrading and validating a folder
+
+Upgrade all files in the folder `data`, keep as many geometries as possible, and then validate the results:
+
+```bash
+citygml-tools upgrade data --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface --output=upgraded
+citygml-tools validate upgraded
+```
+
+### Keeping references to shared geometries
+
+Upgrade a file with LoD4 geometries without copying shared geometries:
+
+```bash
+citygml-tools upgrade city.gml --use-lod4-as-lod3 --no-resolve-geometry-references --no-resolve-cross-lod-references
+```

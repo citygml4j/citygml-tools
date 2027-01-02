@@ -144,3 +144,32 @@ citygml-tools to-cityjson city.gml --fallback-theme=visual --no-material-default
 
 CityJSON does not distinguish all data types of generic attributes. With `--add-generic-attribute-types`, the original types
 are stored as additional property in the file. This is not possible with `--json-lines`.
+
+## Examples
+
+### Many files without template geometries
+
+Convert all files in the folder `data` to CityJSON text sequences with an extent, for a program that does not support
+template geometries:
+
+```bash
+citygml-tools to-cityjson data --json-lines --compute-extent --replace-templates --output=cityjson
+```
+
+### Longitude and latitude
+
+Transform a file to longitude, latitude and ellipsoidal heights with [`reproject`](reproject.md), and then convert it with
+a suitable precision:
+
+```bash
+citygml-tools reproject city.gml --source-crs=25832+7837 --target-crs=4979 --height-grid=de_bkg_gcg2016.tif --force-lon-lat --output=lonlat
+citygml-tools to-cityjson lonlat --vertex-precision=9 --height-precision=3
+```
+
+### Small CityJSON 1.0 files
+
+Write a compact file for a program that only supports CityJSON 1.0:
+
+```bash
+citygml-tools to-cityjson city.gml --cityjson-version=1.0 --transform-coordinates --no-material-defaults
+```

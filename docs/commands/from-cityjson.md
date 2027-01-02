@@ -119,3 +119,22 @@ geometries for buildings, so they would be missing in the output file.
 
 The appearances of template geometries are stored as global appearances. In CityGML 3.0, use `--implicit-appearances` to
 store them in the implicit geometries.
+
+## Examples
+
+### CityGML 2.0 with valid IDs
+
+Convert all files in the folder `data` to CityGML 2.0. Invalid IDs are replaced, and template geometries are converted to
+normal geometries so that buildings do not lose them:
+
+```bash
+citygml-tools from-cityjson data --citygml-version=2.0 --fix-ids --replace-templates --output=citygml
+```
+
+### Simple geometries
+
+Use the lowest LoD if there are several, skip city objects of unknown types, and specify the missing reference system:
+
+```bash
+citygml-tools from-cityjson city.json --lod-mode=minimum --no-map-unknown-types --crs-name=EPSG:25832
+```

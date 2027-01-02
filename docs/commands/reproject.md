@@ -154,3 +154,23 @@ CRS. A warning is logged for each case.
 The output file uses the CityGML version of the input file unless you specify another version with `--citygml-version`.
 CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning when converting to 3.0. Use the
 [`upgrade`](upgrade.md) command to keep them as LoD3.
+
+## Examples
+
+### Longitude, latitude and ellipsoidal heights
+
+Transform all files in the folder `data` from UTM coordinates and DHHN2016 heights to longitude, latitude and ellipsoidal
+heights:
+
+```bash
+citygml-tools reproject data --source-crs=25832+7837 --target-crs=4979 --height-grid=de_bkg_gcg2016.tif --force-lon-lat --output=lonlat
+```
+
+### Files with swapped coordinates
+
+Transform a file whose CRS is missing and whose coordinates are stored as northing, easting. The target CRS is written
+with a short name:
+
+```bash
+citygml-tools reproject city.gml --source-crs=25832 --swap-axis-order --target-crs=25833 --crs-name=EPSG:25833
+```
