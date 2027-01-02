@@ -851,6 +851,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#buildings-of-an-area-from-several-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Buildings of an area from several files
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adjacent-areas-without-duplicates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Adjacent areas without duplicates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#small-test-file-without-vegetation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Small test file without vegetation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1220,6 +1270,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#buildings-of-an-area-from-several-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Buildings of an area from several files
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adjacent-areas-without-duplicates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Adjacent areas without duplicates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#small-test-file-without-vegetation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Small test file without vegetation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1458,6 +1558,34 @@ IDs with <code>--log-level=debug</code>.</p>
 <p>The output file uses the CityGML version of the input file unless you specify another version with <code>--citygml-version</code>.
 CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning when converting to 3.0. Use the
 <a href="../upgrade/"><code>upgrade</code></a> command to keep them as LoD3.</p>
+<h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
+<h3 id="buildings-of-an-area-from-several-files">Buildings of an area from several files<a class="headerlink" href="#buildings-of-an-area-from-several-files" title="Permanent link">&para;</a></h3>
+<p>Extract all buildings that are completely inside an area from the files in the folder <code>data</code>, and store them as CityGML 2.0
+in the folder <code>center</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>data<span class="w"> </span>--type-name<span class="o">=</span>Building<span class="w"> </span>--bbox<span class="o">=</span><span class="m">3500</span>,5800,3600,5900<span class="w"> </span>--bbox-mode<span class="o">=</span>within<span class="w"> </span>--citygml-version<span class="o">=</span><span class="m">2</span>.0<span class="w"> </span>--output<span class="o">=</span>center
+</code></pre></div>
+<h3 id="adjacent-areas-without-duplicates">Adjacent areas without duplicates<a class="headerlink" href="#adjacent-areas-without-duplicates" title="Permanent link">&para;</a></h3>
+<p>Split a file into two adjacent areas. City objects on the common border are only written to the first one:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span>--duplicate-mode<span class="o">=</span>first<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>group<span class="w"> </span>--name<span class="o">=</span>west<span class="w"> </span>--bbox<span class="o">=</span><span class="m">3500</span>,5800,3600,5900<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>group<span class="w"> </span>--name<span class="o">=</span>east<span class="w"> </span>--bbox<span class="o">=</span><span class="m">3600</span>,5800,3700,5900
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools subset city.gml --duplicate-mode=first <span class="se">^</span>
+<span class="se"> </span>   group --name=west --bbox=3500,5800,3600,5900 <span class="se">^</span>
+<span class="se"> </span>   group --name=east --bbox=3600,5800,3700,5900
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="small-test-file-without-vegetation">Small test file without vegetation<a class="headerlink" href="#small-test-file-without-vegetation" title="Permanent link">&para;</a></h3>
+<p>Write the first 1000 city objects that are not vegetation to the folder <code>sample</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span>--type-name<span class="o">=</span>SolitaryVegetationObject,PlantCover<span class="w"> </span>--invert<span class="w"> </span>--limit<span class="o">=</span><span class="m">1000</span><span class="w"> </span>--output<span class="o">=</span>sample
+</code></pre></div>
 
 
 

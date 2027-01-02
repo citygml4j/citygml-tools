@@ -981,6 +981,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#many-files-without-template-geometries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Many files without template geometries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#longitude-and-latitude" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Longitude and latitude
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#small-cityjson-10-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Small CityJSON 1.0 files
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1264,6 +1314,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#many-files-without-template-geometries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Many files without template geometries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#longitude-and-latitude" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Longitude and latitude
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#small-cityjson-10-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Small CityJSON 1.0 files
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1491,6 +1591,22 @@ with <code>--fallback-theme</code>.</p>
 <h3 id="generic-attributes">Generic attributes<a class="headerlink" href="#generic-attributes" title="Permanent link">&para;</a></h3>
 <p>CityJSON does not distinguish all data types of generic attributes. With <code>--add-generic-attribute-types</code>, the original types
 are stored as additional property in the file. This is not possible with <code>--json-lines</code>.</p>
+<h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
+<h3 id="many-files-without-template-geometries">Many files without template geometries<a class="headerlink" href="#many-files-without-template-geometries" title="Permanent link">&para;</a></h3>
+<p>Convert all files in the folder <code>data</code> to CityJSON text sequences with an extent, for a program that does not support
+template geometries:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>to-cityjson<span class="w"> </span>data<span class="w"> </span>--json-lines<span class="w"> </span>--compute-extent<span class="w"> </span>--replace-templates<span class="w"> </span>--output<span class="o">=</span>cityjson
+</code></pre></div>
+<h3 id="longitude-and-latitude">Longitude and latitude<a class="headerlink" href="#longitude-and-latitude" title="Permanent link">&para;</a></h3>
+<p>Transform a file to longitude, latitude and ellipsoidal heights with <a href="../reproject/"><code>reproject</code></a>, and then convert it with
+a suitable precision:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span>--source-crs<span class="o">=</span><span class="m">25832</span>+7837<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">4979</span><span class="w"> </span>--height-grid<span class="o">=</span>de_bkg_gcg2016.tif<span class="w"> </span>--force-lon-lat<span class="w"> </span>--output<span class="o">=</span>lonlat
+citygml-tools<span class="w"> </span>to-cityjson<span class="w"> </span>lonlat<span class="w"> </span>--vertex-precision<span class="o">=</span><span class="m">9</span><span class="w"> </span>--height-precision<span class="o">=</span><span class="m">3</span>
+</code></pre></div>
+<h3 id="small-cityjson-10-files">Small CityJSON 1.0 files<a class="headerlink" href="#small-cityjson-10-files" title="Permanent link">&para;</a></h3>
+<p>Write a compact file for a program that only supports CityJSON 1.0:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>to-cityjson<span class="w"> </span>city.gml<span class="w"> </span>--cityjson-version<span class="o">=</span><span class="m">1</span>.0<span class="w"> </span>--transform-coordinates<span class="w"> </span>--no-material-defaults
+</code></pre></div>
 
 
 

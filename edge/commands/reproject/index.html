@@ -905,6 +905,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#longitude-latitude-and-ellipsoidal-heights" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Longitude, latitude and ellipsoidal heights
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#files-with-swapped-coordinates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Files with swapped coordinates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1220,6 +1259,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#longitude-latitude-and-ellipsoidal-heights" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Longitude, latitude and ellipsoidal heights
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#files-with-swapped-coordinates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Files with swapped coordinates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1475,6 +1553,17 @@ CRS. A warning is logged for each case.</p>
 <p>The output file uses the CityGML version of the input file unless you specify another version with <code>--citygml-version</code>.
 CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning when converting to 3.0. Use the
 <a href="../upgrade/"><code>upgrade</code></a> command to keep them as LoD3.</p>
+<h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
+<h3 id="longitude-latitude-and-ellipsoidal-heights">Longitude, latitude and ellipsoidal heights<a class="headerlink" href="#longitude-latitude-and-ellipsoidal-heights" title="Permanent link">&para;</a></h3>
+<p>Transform all files in the folder <code>data</code> from UTM coordinates and DHHN2016 heights to longitude, latitude and ellipsoidal
+heights:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>data<span class="w"> </span>--source-crs<span class="o">=</span><span class="m">25832</span>+7837<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">4979</span><span class="w"> </span>--height-grid<span class="o">=</span>de_bkg_gcg2016.tif<span class="w"> </span>--force-lon-lat<span class="w"> </span>--output<span class="o">=</span>lonlat
+</code></pre></div>
+<h3 id="files-with-swapped-coordinates">Files with swapped coordinates<a class="headerlink" href="#files-with-swapped-coordinates" title="Permanent link">&para;</a></h3>
+<p>Transform a file whose CRS is missing and whose coordinates are stored as northing, easting. The target CRS is written
+with a short name:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span>--source-crs<span class="o">=</span><span class="m">25832</span><span class="w"> </span>--swap-axis-order<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">25833</span><span class="w"> </span>--crs-name<span class="o">=</span>EPSG:25833
+</code></pre></div>
 
 
 

@@ -940,6 +940,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrading-and-validating-a-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Upgrading and validating a folder
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keeping-references-to-shared-geometries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keeping references to shared geometries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1130,6 +1169,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrading-and-validating-a-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Upgrading and validating a folder
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keeping-references-to-shared-geometries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keeping references to shared geometries
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1283,6 +1361,16 @@ complete on its own.</p>
 <div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>city.gml<span class="w"> </span>--add-object-relations
 </code></pre></div>
 <p>Use <code>--no-resolve-geometry-references</code> and <code>--no-resolve-cross-lod-references</code> to keep the references.</p>
+<h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
+<h3 id="upgrading-and-validating-a-folder">Upgrading and validating a folder<a class="headerlink" href="#upgrading-and-validating-a-folder" title="Permanent link">&para;</a></h3>
+<p>Upgrade all files in the folder <code>data</code>, keep as many geometries as possible, and then validate the results:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>data<span class="w"> </span>--use-lod4-as-lod3<span class="w"> </span>--map-lod0-roof-edge<span class="w"> </span>--map-lod1-surface<span class="w"> </span>--output<span class="o">=</span>upgraded
+citygml-tools<span class="w"> </span>validate<span class="w"> </span>upgraded
+</code></pre></div>
+<h3 id="keeping-references-to-shared-geometries">Keeping references to shared geometries<a class="headerlink" href="#keeping-references-to-shared-geometries" title="Permanent link">&para;</a></h3>
+<p>Upgrade a file with LoD4 geometries without copying shared geometries:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>city.gml<span class="w"> </span>--use-lod4-as-lod3<span class="w"> </span>--no-resolve-geometry-references<span class="w"> </span>--no-resolve-cross-lod-references
+</code></pre></div>
 
 
 

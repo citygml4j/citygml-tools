@@ -780,6 +780,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tiles-with-the-same-ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tiles with the same IDs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#separate-folders-for-buildings-and-trees" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Separate folders for buildings and trees
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upgrading-before-merging" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Upgrading before merging
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1132,6 +1182,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tiles-with-the-same-ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tiles with the same IDs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#separate-folders-for-buildings-and-trees" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Separate folders for buildings and trees
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upgrading-before-merging" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Upgrading before merging
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1320,6 +1420,21 @@ warning is logged. Specify another version with <code>--citygml-version</code>:<
 </code></pre></div>
 <p>CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning when converting to 3.0. Use the
 <a href="../upgrade/"><code>upgrade</code></a> command for the input files first to keep them as LoD3.</p>
+<h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
+<h3 id="tiles-with-the-same-ids">Tiles with the same IDs<a class="headerlink" href="#tiles-with-the-same-ids" title="Permanent link">&para;</a></h3>
+<p>Merge all tiles in the folder <code>data</code>. The IDs of nested objects and geometries are replaced because they are used in
+several tiles, and the extent is also computed for tiles without one:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>merge<span class="w"> </span>data<span class="w"> </span>--output<span class="o">=</span>city.gml<span class="w"> </span>--id-mode<span class="o">=</span>keep_toplevel<span class="w"> </span>--compute-extent
+</code></pre></div>
+<h3 id="separate-folders-for-buildings-and-trees">Separate folders for buildings and trees<a class="headerlink" href="#separate-folders-for-buildings-and-trees" title="Permanent link">&para;</a></h3>
+<p>Merge the files of two folders into a CityGML 2.0 file in a new folder, and store all images in its subfolder <code>appearance</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>merge<span class="w"> </span>buildings<span class="w"> </span>trees<span class="w"> </span>--output<span class="o">=</span>merged/city.gml<span class="w"> </span>--textures<span class="o">=</span>appearance<span class="w"> </span>--buckets<span class="o">=</span><span class="m">0</span><span class="w"> </span>--citygml-version<span class="o">=</span><span class="m">2</span>.0
+</code></pre></div>
+<h3 id="upgrading-before-merging">Upgrading before merging<a class="headerlink" href="#upgrading-before-merging" title="Permanent link">&para;</a></h3>
+<p>Upgrade CityGML 2.0 files with LoD4 geometries to CityGML 3.0 first, and then merge the results:</p>
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>data<span class="w"> </span>--use-lod4-as-lod3<span class="w"> </span>--output<span class="o">=</span>upgraded
+citygml-tools<span class="w"> </span>merge<span class="w"> </span>upgraded<span class="w"> </span>--output<span class="o">=</span>city.gml
+</code></pre></div>
 
 
 
