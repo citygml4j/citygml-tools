@@ -115,18 +115,40 @@ heights above sea level (DHHN2016).
 If the difference between two height systems is nearly the same in the area of your data, an offset can be sufficient. The
 following command converts from DHHN92 to DHHN2016 with an example offset of 2 cm:
 
-```bash
-citygml-tools reproject city.gml --source-crs=25832+5783 --target-crs=25832+7837 --height-offset=0.02
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools reproject city.gml \
+        --source-crs=25832+5783 --target-crs=25832+7837 --height-offset=0.02
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools reproject city.gml ^
+        --source-crs=25832+5783 --target-crs=25832+7837 --height-offset=0.02
+    ```
 
 ### Converting heights with a grid
 
 A height grid contains the difference between two height systems for each location. For Germany, the grid
 `de_bkg_gcg2016.tif` is included. It converts between DHHN2016 heights (EPSG:7837) and ellipsoidal ETRS89 heights:
 
-```bash
-citygml-tools reproject city.gml --source-crs=25833+7837 --target-crs=4979 --height-grid=de_bkg_gcg2016.tif
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools reproject city.gml \
+        --source-crs=25833+7837 --target-crs=4979 \
+        --height-grid=de_bkg_gcg2016.tif
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools reproject city.gml ^
+        --source-crs=25833+7837 --target-crs=4979 ^
+        --height-grid=de_bkg_gcg2016.tif
+    ```
 
 `--source-crs` is only required if the CRS in the input file does not contain the height system.
 
@@ -157,20 +179,44 @@ CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning
 
 ## Examples
 
-### Longitude, latitude and ellipsoidal heights
+**Longitude, latitude and ellipsoidal heights**
 
 Transform all files in the folder `data` from UTM coordinates and DHHN2016 heights to longitude, latitude and ellipsoidal
 heights:
 
-```bash
-citygml-tools reproject data --source-crs=25832+7837 --target-crs=4979 --height-grid=de_bkg_gcg2016.tif --force-lon-lat --output=lonlat
-```
+=== "Linux"
 
-### Files with swapped coordinates
+    ```bash
+    citygml-tools reproject data \
+        --source-crs=25832+7837 --target-crs=4979 \
+        --height-grid=de_bkg_gcg2016.tif --force-lon-lat --output=lonlat
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools reproject data ^
+        --source-crs=25832+7837 --target-crs=4979 ^
+        --height-grid=de_bkg_gcg2016.tif --force-lon-lat --output=lonlat
+    ```
+
+**Files with swapped coordinates**
 
 Transform a file whose CRS is missing and whose coordinates are stored as northing, easting. The target CRS is written
 with a short name:
 
-```bash
-citygml-tools reproject city.gml --source-crs=25832 --swap-axis-order --target-crs=25833 --crs-name=EPSG:25833
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools reproject city.gml \
+        --source-crs=25832 --swap-axis-order --target-crs=25833 \
+        --crs-name=EPSG:25833
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools reproject city.gml ^
+        --source-crs=25832 --swap-axis-order --target-crs=25833 ^
+        --crs-name=EPSG:25833
+    ```

@@ -135,9 +135,19 @@ created, and an existing log file is overwritten. If you specify an existing fol
 
 Many warnings only give the number of affected objects. Run the command again with `--log-level=debug` to get their IDs.
 
-```bash
-citygml-tools subset city.gml --type-name=Building --log-level=debug --log-file=subset.log
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools subset city.gml \
+        --type-name=Building --log-level=debug --log-file=subset.log
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools subset city.gml ^
+        --type-name=Building --log-level=debug --log-file=subset.log
+    ```
 
 ## Argument files
 

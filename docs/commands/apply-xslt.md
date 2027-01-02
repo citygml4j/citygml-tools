@@ -73,9 +73,19 @@ the stylesheet:
 
 The second stylesheet works on the result of the first one, and so on:
 
-```bash
-citygml-tools apply-xslt city.gml --xsl-transform=remove-owner.xsl,rename-attributes.xsl
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools apply-xslt city.gml \
+        --xsl-transform=remove-owner.xsl,rename-attributes.xsl
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools apply-xslt city.gml ^
+        --xsl-transform=remove-owner.xsl,rename-attributes.xsl
+    ```
 
 ### Loading other files
 

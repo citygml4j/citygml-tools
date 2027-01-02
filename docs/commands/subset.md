@@ -79,9 +79,19 @@ citygml-tools subset city.gml --type-name=Building,Bridge
 The usual CityGML prefixes such as `bldg` are predefined, but are not required. For types of an ADE, load the
 [extension](../general-usage.md#extensions) and define a prefix with `--namespace`:
 
-```bash
-citygml-tools subset city.gml --type-name=my:Shelter --namespace=my=http://www.example.com/my-ade
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools subset city.gml \
+        --type-name=my:Shelter --namespace=my=http://www.example.com/my-ade
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools subset city.gml ^
+        --type-name=my:Shelter --namespace=my=http://www.example.com/my-ade
+    ```
 
 ### Filtering by bounding box
 
@@ -175,16 +185,28 @@ CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning
 
 ## Examples
 
-### Buildings of an area from several files
+**Buildings of an area from several files**
 
 Extract all buildings that are completely inside an area from the files in the folder `data`, and store them as CityGML 2.0
 in the folder `center`:
 
-```bash
-citygml-tools subset data --type-name=Building --bbox=3500,5800,3600,5900 --bbox-mode=within --citygml-version=2.0 --output=center
-```
+=== "Linux"
 
-### Adjacent areas without duplicates
+    ```bash
+    citygml-tools subset data \
+        --type-name=Building --bbox=3500,5800,3600,5900 --bbox-mode=within \
+        --citygml-version=2.0 --output=center
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools subset data ^
+        --type-name=Building --bbox=3500,5800,3600,5900 --bbox-mode=within ^
+        --citygml-version=2.0 --output=center
+    ```
+
+**Adjacent areas without duplicates**
 
 Split a file into two adjacent areas. City objects on the common border are only written to the first one:
 
@@ -204,10 +226,22 @@ Split a file into two adjacent areas. City objects on the common border are only
         group --name=east --bbox=3600,5800,3700,5900
     ```
 
-### Small test file without vegetation
+**Small test file without vegetation**
 
 Write the first 1000 city objects that are not vegetation to the folder `sample`:
 
-```bash
-citygml-tools subset city.gml --type-name=SolitaryVegetationObject,PlantCover --invert --limit=1000 --output=sample
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools subset city.gml \
+        --type-name=SolitaryVegetationObject,PlantCover --invert --limit=1000 \
+        --output=sample
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools subset city.gml ^
+        --type-name=SolitaryVegetationObject,PlantCover --invert --limit=1000 ^
+        --output=sample
+    ```

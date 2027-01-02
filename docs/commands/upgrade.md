@@ -47,9 +47,19 @@ The [global options](../general-usage.md#global-options) are also available.
 By default, geometries that are not supported in CityGML 3.0 are skipped. A warning tells you how many there are, and which
 option keeps them. The following command keeps as much as possible:
 
-```bash
-citygml-tools upgrade city.gml --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools upgrade city.gml \
+        --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools upgrade city.gml ^
+        --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface
+    ```
 
 The result is written to `city__v3.gml`.
 
@@ -90,19 +100,44 @@ Use `--no-resolve-geometry-references` and `--no-resolve-cross-lod-references` t
 
 ## Examples
 
-### Upgrading and validating a folder
+**Upgrading and validating a folder**
 
 Upgrade all files in the folder `data`, keep as many geometries as possible, and then validate the results:
 
-```bash
-citygml-tools upgrade data --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface --output=upgraded
-citygml-tools validate upgraded
-```
+=== "Linux"
 
-### Keeping references to shared geometries
+    ```bash
+    citygml-tools upgrade data \
+        --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface \
+        --output=upgraded
+    citygml-tools validate upgraded
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools upgrade data ^
+        --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface ^
+        --output=upgraded
+    citygml-tools validate upgraded
+    ```
+
+**Keeping references to shared geometries**
 
 Upgrade a file with LoD4 geometries without copying shared geometries:
 
-```bash
-citygml-tools upgrade city.gml --use-lod4-as-lod3 --no-resolve-geometry-references --no-resolve-cross-lod-references
-```
+=== "Linux"
+
+    ```bash
+    citygml-tools upgrade city.gml \
+        --use-lod4-as-lod3 --no-resolve-geometry-references \
+        --no-resolve-cross-lod-references
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools upgrade city.gml ^
+        --use-lod4-as-lod3 --no-resolve-geometry-references ^
+        --no-resolve-cross-lod-references
+    ```

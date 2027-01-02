@@ -113,24 +113,46 @@ CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning
 
 ## Examples
 
-### Tiles with the same IDs
+**Tiles with the same IDs**
 
 Merge all tiles in the folder `data`. The IDs of nested objects and geometries are replaced because they are used in
 several tiles, and the extent is also computed for tiles without one:
 
-```bash
-citygml-tools merge data --output=city.gml --id-mode=keep_toplevel --compute-extent
-```
+=== "Linux"
 
-### Separate folders for buildings and trees
+    ```bash
+    citygml-tools merge data \
+        --output=city.gml --id-mode=keep_toplevel --compute-extent
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools merge data ^
+        --output=city.gml --id-mode=keep_toplevel --compute-extent
+    ```
+
+**Separate folders for buildings and trees**
 
 Merge the files of two folders into a CityGML 2.0 file in a new folder, and store all images in its subfolder `appearance`:
 
-```bash
-citygml-tools merge buildings trees --output=merged/city.gml --textures=appearance --buckets=0 --citygml-version=2.0
-```
+=== "Linux"
 
-### Upgrading before merging
+    ```bash
+    citygml-tools merge buildings trees \
+        --output=merged/city.gml --textures=appearance --buckets=0 \
+        --citygml-version=2.0
+    ```
+
+=== "Windows CMD"
+
+    ```bat
+    citygml-tools merge buildings trees ^
+        --output=merged/city.gml --textures=appearance --buckets=0 ^
+        --citygml-version=2.0
+    ```
+
+**Upgrading before merging**
 
 Upgrade CityGML 2.0 files with LoD4 geometries to CityGML 3.0 first, and then merge the results:
 
