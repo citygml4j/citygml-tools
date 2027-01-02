@@ -914,34 +914,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#longitude-latitude-and-ellipsoidal-heights" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Longitude, latitude and ellipsoidal heights
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#files-with-swapped-coordinates" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Files with swapped coordinates
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1268,34 +1240,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#longitude-latitude-and-ellipsoidal-heights" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Longitude, latitude and ellipsoidal heights
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#files-with-swapped-coordinates" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Files with swapped coordinates
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1529,13 +1473,39 @@ before the transformation.</p>
 heights above sea level (DHHN2016).</p>
 <p>If the difference between two height systems is nearly the same in the area of your data, an offset can be sufficient. The
 following command converts from DHHN92 to DHHN2016 with an example offset of 2 cm:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span>--source-crs<span class="o">=</span><span class="m">25832</span>+5783<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">25832</span>+7837<span class="w"> </span>--height-offset<span class="o">=</span><span class="m">0</span>.02
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Linux</label><label for="__tabbed_1_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--source-crs<span class="o">=</span><span class="m">25832</span>+5783<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">25832</span>+7837<span class="w"> </span>--height-offset<span class="o">=</span><span class="m">0</span>.02
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools reproject city.gml <span class="se">^</span>
+<span class="se"> </span>   --source-crs=25832+5783 --target-crs=25832+7837 --height-offset=0.02
+</code></pre></div>
+</div>
+</div>
+</div>
 <h3 id="converting-heights-with-a-grid">Converting heights with a grid<a class="headerlink" href="#converting-heights-with-a-grid" title="Permanent link">&para;</a></h3>
 <p>A height grid contains the difference between two height systems for each location. For Germany, the grid
 <code>de_bkg_gcg2016.tif</code> is included. It converts between DHHN2016 heights (EPSG:7837) and ellipsoidal ETRS89 heights:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span>--source-crs<span class="o">=</span><span class="m">25833</span>+7837<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">4979</span><span class="w"> </span>--height-grid<span class="o">=</span>de_bkg_gcg2016.tif
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--source-crs<span class="o">=</span><span class="m">25833</span>+7837<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">4979</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--height-grid<span class="o">=</span>de_bkg_gcg2016.tif
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools reproject city.gml <span class="se">^</span>
+<span class="se"> </span>   --source-crs=25833+7837 --target-crs=4979 <span class="se">^</span>
+<span class="se"> </span>   --height-grid=de_bkg_gcg2016.tif
+</code></pre></div>
+</div>
+</div>
+</div>
 <p><code>--source-crs</code> is only required if the CRS in the input file does not contain the height system.</p>
 <p>Grids for many other countries are available from <a href="https://cdn.proj.org/">PROJ</a>. Download the GeoTIFF file and specify its
 path. The command fails if the grid does not support the two height systems, or if a coordinate is outside the grid.</p>
@@ -1554,16 +1524,44 @@ CRS. A warning is logged for each case.</p>
 CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning when converting to 3.0. Use the
 <a href="../upgrade/"><code>upgrade</code></a> command to keep them as LoD3.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
-<h3 id="longitude-latitude-and-ellipsoidal-heights">Longitude, latitude and ellipsoidal heights<a class="headerlink" href="#longitude-latitude-and-ellipsoidal-heights" title="Permanent link">&para;</a></h3>
+<p><strong>Longitude, latitude and ellipsoidal heights</strong></p>
 <p>Transform all files in the folder <code>data</code> from UTM coordinates and DHHN2016 heights to longitude, latitude and ellipsoidal
 heights:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>data<span class="w"> </span>--source-crs<span class="o">=</span><span class="m">25832</span>+7837<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">4979</span><span class="w"> </span>--height-grid<span class="o">=</span>de_bkg_gcg2016.tif<span class="w"> </span>--force-lon-lat<span class="w"> </span>--output<span class="o">=</span>lonlat
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Linux</label><label for="__tabbed_3_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>data<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--source-crs<span class="o">=</span><span class="m">25832</span>+7837<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">4979</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--height-grid<span class="o">=</span>de_bkg_gcg2016.tif<span class="w"> </span>--force-lon-lat<span class="w"> </span>--output<span class="o">=</span>lonlat
 </code></pre></div>
-<h3 id="files-with-swapped-coordinates">Files with swapped coordinates<a class="headerlink" href="#files-with-swapped-coordinates" title="Permanent link">&para;</a></h3>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools reproject data <span class="se">^</span>
+<span class="se"> </span>   --source-crs=25832+7837 --target-crs=4979 <span class="se">^</span>
+<span class="se"> </span>   --height-grid=de_bkg_gcg2016.tif --force-lon-lat --output=lonlat
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><strong>Files with swapped coordinates</strong></p>
 <p>Transform a file whose CRS is missing and whose coordinates are stored as northing, easting. The target CRS is written
 with a short name:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span>--source-crs<span class="o">=</span><span class="m">25832</span><span class="w"> </span>--swap-axis-order<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">25833</span><span class="w"> </span>--crs-name<span class="o">=</span>EPSG:25833
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Linux</label><label for="__tabbed_4_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--source-crs<span class="o">=</span><span class="m">25832</span><span class="w"> </span>--swap-axis-order<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">25833</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--crs-name<span class="o">=</span>EPSG:25833
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools reproject city.gml <span class="se">^</span>
+<span class="se"> </span>   --source-crs=25832 --swap-axis-order --target-crs=25833 <span class="se">^</span>
+<span class="se"> </span>   --crs-name=EPSG:25833
+</code></pre></div>
+</div>
+</div>
+</div>
 
 
 

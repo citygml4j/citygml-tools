@@ -949,34 +949,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#upgrading-and-validating-a-folder" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Upgrading and validating a folder
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#keeping-references-to-shared-geometries" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Keeping references to shared geometries
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1178,34 +1150,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#upgrading-and-validating-a-folder" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Upgrading and validating a folder
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#keeping-references-to-shared-geometries" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Keeping references to shared geometries
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1336,8 +1280,20 @@
 <h3 id="keeping-all-geometries">Keeping all geometries<a class="headerlink" href="#keeping-all-geometries" title="Permanent link">&para;</a></h3>
 <p>By default, geometries that are not supported in CityGML 3.0 are skipped. A warning tells you how many there are, and which
 option keeps them. The following command keeps as much as possible:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>city.gml<span class="w"> </span>--use-lod4-as-lod3<span class="w"> </span>--map-lod0-roof-edge<span class="w"> </span>--map-lod1-surface
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Linux</label><label for="__tabbed_1_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--use-lod4-as-lod3<span class="w"> </span>--map-lod0-roof-edge<span class="w"> </span>--map-lod1-surface
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools upgrade city.gml <span class="se">^</span>
+<span class="se"> </span>   --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface
+</code></pre></div>
+</div>
+</div>
+</div>
 <p>The result is written to <code>city__v3.gml</code>.</p>
 <h3 id="lod4-geometries">LoD4 geometries<a class="headerlink" href="#lod4-geometries" title="Permanent link">&para;</a></h3>
 <p>With <code>--use-lod4-as-lod3</code>, LoD4 geometries are written as LoD3. If a top-level city object has both, its LoD3 geometries
@@ -1362,15 +1318,44 @@ complete on its own.</p>
 </code></pre></div>
 <p>Use <code>--no-resolve-geometry-references</code> and <code>--no-resolve-cross-lod-references</code> to keep the references.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
-<h3 id="upgrading-and-validating-a-folder">Upgrading and validating a folder<a class="headerlink" href="#upgrading-and-validating-a-folder" title="Permanent link">&para;</a></h3>
+<p><strong>Upgrading and validating a folder</strong></p>
 <p>Upgrade all files in the folder <code>data</code>, keep as many geometries as possible, and then validate the results:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>data<span class="w"> </span>--use-lod4-as-lod3<span class="w"> </span>--map-lod0-roof-edge<span class="w"> </span>--map-lod1-surface<span class="w"> </span>--output<span class="o">=</span>upgraded
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>data<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--use-lod4-as-lod3<span class="w"> </span>--map-lod0-roof-edge<span class="w"> </span>--map-lod1-surface<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--output<span class="o">=</span>upgraded
 citygml-tools<span class="w"> </span>validate<span class="w"> </span>upgraded
 </code></pre></div>
-<h3 id="keeping-references-to-shared-geometries">Keeping references to shared geometries<a class="headerlink" href="#keeping-references-to-shared-geometries" title="Permanent link">&para;</a></h3>
-<p>Upgrade a file with LoD4 geometries without copying shared geometries:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>city.gml<span class="w"> </span>--use-lod4-as-lod3<span class="w"> </span>--no-resolve-geometry-references<span class="w"> </span>--no-resolve-cross-lod-references
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools upgrade data <span class="se">^</span>
+<span class="se"> </span>   --use-lod4-as-lod3 --map-lod0-roof-edge --map-lod1-surface <span class="se">^</span>
+<span class="se"> </span>   --output=upgraded
+citygml-tools validate upgraded
 </code></pre></div>
+</div>
+</div>
+</div>
+<p><strong>Keeping references to shared geometries</strong></p>
+<p>Upgrade a file with LoD4 geometries without copying shared geometries:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Linux</label><label for="__tabbed_3_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>upgrade<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--use-lod4-as-lod3<span class="w"> </span>--no-resolve-geometry-references<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--no-resolve-cross-lod-references
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools upgrade city.gml <span class="se">^</span>
+<span class="se"> </span>   --use-lod4-as-lod3 --no-resolve-geometry-references <span class="se">^</span>
+<span class="se"> </span>   --no-resolve-cross-lod-references
+</code></pre></div>
+</div>
+</div>
+</div>
 
 
 

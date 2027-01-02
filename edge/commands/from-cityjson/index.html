@@ -919,34 +919,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#citygml-20-with-valid-ids" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        CityGML 2.0 with valid IDs
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#simple-geometries" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Simple geometries
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1224,34 +1196,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#citygml-20-with-valid-ids" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        CityGML 2.0 with valid IDs
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#simple-geometries" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Simple geometries
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1441,15 +1385,39 @@ geometries for buildings, so they would be missing in the output file.</p>
 <p>The appearances of template geometries are stored as global appearances. In CityGML 3.0, use <code>--implicit-appearances</code> to
 store them in the implicit geometries.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
-<h3 id="citygml-20-with-valid-ids">CityGML 2.0 with valid IDs<a class="headerlink" href="#citygml-20-with-valid-ids" title="Permanent link">&para;</a></h3>
+<p><strong>CityGML 2.0 with valid IDs</strong></p>
 <p>Convert all files in the folder <code>data</code> to CityGML 2.0. Invalid IDs are replaced, and template geometries are converted to
 normal geometries so that buildings do not lose them:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>from-cityjson<span class="w"> </span>data<span class="w"> </span>--citygml-version<span class="o">=</span><span class="m">2</span>.0<span class="w"> </span>--fix-ids<span class="w"> </span>--replace-templates<span class="w"> </span>--output<span class="o">=</span>citygml
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Linux</label><label for="__tabbed_1_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>from-cityjson<span class="w"> </span>data<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--citygml-version<span class="o">=</span><span class="m">2</span>.0<span class="w"> </span>--fix-ids<span class="w"> </span>--replace-templates<span class="w"> </span>--output<span class="o">=</span>citygml
 </code></pre></div>
-<h3 id="simple-geometries">Simple geometries<a class="headerlink" href="#simple-geometries" title="Permanent link">&para;</a></h3>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools from-cityjson data <span class="se">^</span>
+<span class="se"> </span>   --citygml-version=2.0 --fix-ids --replace-templates --output=citygml
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><strong>Simple geometries</strong></p>
 <p>Use the lowest LoD if there are several, skip city objects of unknown types, and specify the missing reference system:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>from-cityjson<span class="w"> </span>city.json<span class="w"> </span>--lod-mode<span class="o">=</span>minimum<span class="w"> </span>--no-map-unknown-types<span class="w"> </span>--crs-name<span class="o">=</span>EPSG:25832
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>from-cityjson<span class="w"> </span>city.json<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--lod-mode<span class="o">=</span>minimum<span class="w"> </span>--no-map-unknown-types<span class="w"> </span>--crs-name<span class="o">=</span>EPSG:25832
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools from-cityjson city.json <span class="se">^</span>
+<span class="se"> </span>   --lod-mode=minimum --no-map-unknown-types --crs-name=EPSG:25832
+</code></pre></div>
+</div>
+</div>
+</div>
 
 
 

@@ -990,45 +990,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#many-files-without-template-geometries" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Many files without template geometries
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#longitude-and-latitude" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Longitude and latitude
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#small-cityjson-10-files" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Small CityJSON 1.0 files
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1323,45 +1284,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#many-files-without-template-geometries" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Many files without template geometries
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#longitude-and-latitude" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Longitude and latitude
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#small-cityjson-10-files" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Small CityJSON 1.0 files
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1592,21 +1514,60 @@ with <code>--fallback-theme</code>.</p>
 <p>CityJSON does not distinguish all data types of generic attributes. With <code>--add-generic-attribute-types</code>, the original types
 are stored as additional property in the file. This is not possible with <code>--json-lines</code>.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
-<h3 id="many-files-without-template-geometries">Many files without template geometries<a class="headerlink" href="#many-files-without-template-geometries" title="Permanent link">&para;</a></h3>
+<p><strong>Many files without template geometries</strong></p>
 <p>Convert all files in the folder <code>data</code> to CityJSON text sequences with an extent, for a program that does not support
 template geometries:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>to-cityjson<span class="w"> </span>data<span class="w"> </span>--json-lines<span class="w"> </span>--compute-extent<span class="w"> </span>--replace-templates<span class="w"> </span>--output<span class="o">=</span>cityjson
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Linux</label><label for="__tabbed_1_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>to-cityjson<span class="w"> </span>data<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--json-lines<span class="w"> </span>--compute-extent<span class="w"> </span>--replace-templates<span class="w"> </span>--output<span class="o">=</span>cityjson
 </code></pre></div>
-<h3 id="longitude-and-latitude">Longitude and latitude<a class="headerlink" href="#longitude-and-latitude" title="Permanent link">&para;</a></h3>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools to-cityjson data <span class="se">^</span>
+<span class="se"> </span>   --json-lines --compute-extent --replace-templates --output=cityjson
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><strong>Longitude and latitude</strong></p>
 <p>Transform a file to longitude, latitude and ellipsoidal heights with <a href="../reproject/"><code>reproject</code></a>, and then convert it with
 a suitable precision:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span>--source-crs<span class="o">=</span><span class="m">25832</span>+7837<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">4979</span><span class="w"> </span>--height-grid<span class="o">=</span>de_bkg_gcg2016.tif<span class="w"> </span>--force-lon-lat<span class="w"> </span>--output<span class="o">=</span>lonlat
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>reproject<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--source-crs<span class="o">=</span><span class="m">25832</span>+7837<span class="w"> </span>--target-crs<span class="o">=</span><span class="m">4979</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--height-grid<span class="o">=</span>de_bkg_gcg2016.tif<span class="w"> </span>--force-lon-lat<span class="w"> </span>--output<span class="o">=</span>lonlat
 citygml-tools<span class="w"> </span>to-cityjson<span class="w"> </span>lonlat<span class="w"> </span>--vertex-precision<span class="o">=</span><span class="m">9</span><span class="w"> </span>--height-precision<span class="o">=</span><span class="m">3</span>
 </code></pre></div>
-<h3 id="small-cityjson-10-files">Small CityJSON 1.0 files<a class="headerlink" href="#small-cityjson-10-files" title="Permanent link">&para;</a></h3>
-<p>Write a compact file for a program that only supports CityJSON 1.0:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>to-cityjson<span class="w"> </span>city.gml<span class="w"> </span>--cityjson-version<span class="o">=</span><span class="m">1</span>.0<span class="w"> </span>--transform-coordinates<span class="w"> </span>--no-material-defaults
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools reproject city.gml <span class="se">^</span>
+<span class="se"> </span>   --source-crs=25832+7837 --target-crs=4979 <span class="se">^</span>
+<span class="se"> </span>   --height-grid=de_bkg_gcg2016.tif --force-lon-lat --output=lonlat
+citygml-tools to-cityjson lonlat --vertex-precision=9 --height-precision=3
 </code></pre></div>
+</div>
+</div>
+</div>
+<p><strong>Small CityJSON 1.0 files</strong></p>
+<p>Write a compact file for a program that only supports CityJSON 1.0:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Linux</label><label for="__tabbed_3_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>to-cityjson<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--cityjson-version<span class="o">=</span><span class="m">1</span>.0<span class="w"> </span>--transform-coordinates<span class="w"> </span>--no-material-defaults
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools to-cityjson city.gml <span class="se">^</span>
+<span class="se"> </span>   --cityjson-version=1.0 --transform-coordinates --no-material-defaults
+</code></pre></div>
+</div>
+</div>
+</div>
 
 
 

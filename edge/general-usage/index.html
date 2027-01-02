@@ -1430,8 +1430,20 @@ wrong. Output files are written in UTF-8 unless you specify another encoding wit
 created, and an existing log file is overwritten. If you specify an existing folder, the log file is called
 <code>citygml-tools.log</code>.</p>
 <p>Many warnings only give the number of affected objects. Run the command again with <code>--log-level=debug</code> to get their IDs.</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span>--type-name<span class="o">=</span>Building<span class="w"> </span>--log-level<span class="o">=</span>debug<span class="w"> </span>--log-file<span class="o">=</span>subset.log
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--type-name<span class="o">=</span>Building<span class="w"> </span>--log-level<span class="o">=</span>debug<span class="w"> </span>--log-file<span class="o">=</span>subset.log
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools subset city.gml <span class="se">^</span>
+<span class="se"> </span>   --type-name=Building --log-level=debug --log-file=subset.log
+</code></pre></div>
+</div>
+</div>
+</div>
 <h2 id="argument-files">Argument files<a class="headerlink" href="#argument-files" title="Permanent link">&para;</a></h2>
 <p>Long commands can be stored in an argument file, which is passed with a leading <code>@</code>. The file can contain all or only some
 of the arguments, separated by spaces or line breaks. Lines starting with <code>#</code> are comments.</p>
@@ -1455,7 +1467,7 @@ without a loaded extension is skipped with a warning.</p>
 <h2 id="memory">Memory<a class="headerlink" href="#memory" title="Permanent link">&para;</a></h2>
 <p>Most commands process one city object after the other and need little memory, even for large files. If a command fails with
 an <code>OutOfMemoryError</code>, use the <code>JAVA_OPTS</code> environment variable to give Java more memory, for example 8 GB:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label><label for="__tabbed_2_3">PowerShell</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:3"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Linux</label><label for="__tabbed_3_2">Windows CMD</label><label for="__tabbed_3_3">PowerShell</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">JAVA_OPTS</span><span class="o">=</span>-Xmx8g

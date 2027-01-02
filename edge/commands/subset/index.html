@@ -860,45 +860,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#buildings-of-an-area-from-several-files" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Buildings of an area from several files
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#adjacent-areas-without-duplicates" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Adjacent areas without duplicates
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#small-test-file-without-vegetation" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Small test file without vegetation
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1279,45 +1240,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Examples">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#buildings-of-an-area-from-several-files" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Buildings of an area from several files
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#adjacent-areas-without-duplicates" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Adjacent areas without duplicates
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#small-test-file-without-vegetation" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Small test file without vegetation
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1493,8 +1415,20 @@ and an unknown name is an error. The filter only checks top-level city objects, 
 </code></pre></div>
 <p>The usual CityGML prefixes such as <code>bldg</code> are predefined, but are not required. For types of an ADE, load the
 <a href="../../general-usage/#extensions">extension</a> and define a prefix with <code>--namespace</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span>--type-name<span class="o">=</span>my:Shelter<span class="w"> </span>--namespace<span class="o">=</span><span class="nv">my</span><span class="o">=</span>http://www.example.com/my-ade
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Linux</label><label for="__tabbed_1_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--type-name<span class="o">=</span>my:Shelter<span class="w"> </span>--namespace<span class="o">=</span><span class="nv">my</span><span class="o">=</span>http://www.example.com/my-ade
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools subset city.gml <span class="se">^</span>
+<span class="se"> </span>   --type-name=my:Shelter --namespace=my=http://www.example.com/my-ade
+</code></pre></div>
+</div>
+</div>
+</div>
 <h3 id="filtering-by-bounding-box">Filtering by bounding box<a class="headerlink" href="#filtering-by-bounding-box" title="Permanent link">&para;</a></h3>
 <p>The coordinates must use the reference system and axis order of the input file. They are not transformed. Heights are
 ignored.</p>
@@ -1513,7 +1447,7 @@ extracts the buildings 101 to 200:</p>
 <h3 id="creating-multiple-subsets">Creating multiple subsets<a class="headerlink" href="#creating-multiple-subsets" title="Permanent link">&para;</a></h3>
 <p>Each <code>group</code> creates a separate output file with its own filters. This avoids running the command several times on the
 same input file.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Linux</label><label for="__tabbed_1_2">Windows CMD</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
@@ -1559,14 +1493,28 @@ IDs with <code>--log-level=debug</code>.</p>
 CityGML 3.0 does not support LoD4, so LoD4 geometries are skipped with a warning when converting to 3.0. Use the
 <a href="../upgrade/"><code>upgrade</code></a> command to keep them as LoD3.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
-<h3 id="buildings-of-an-area-from-several-files">Buildings of an area from several files<a class="headerlink" href="#buildings-of-an-area-from-several-files" title="Permanent link">&para;</a></h3>
+<p><strong>Buildings of an area from several files</strong></p>
 <p>Extract all buildings that are completely inside an area from the files in the folder <code>data</code>, and store them as CityGML 2.0
 in the folder <code>center</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>data<span class="w"> </span>--type-name<span class="o">=</span>Building<span class="w"> </span>--bbox<span class="o">=</span><span class="m">3500</span>,5800,3600,5900<span class="w"> </span>--bbox-mode<span class="o">=</span>within<span class="w"> </span>--citygml-version<span class="o">=</span><span class="m">2</span>.0<span class="w"> </span>--output<span class="o">=</span>center
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Linux</label><label for="__tabbed_3_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>data<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--type-name<span class="o">=</span>Building<span class="w"> </span>--bbox<span class="o">=</span><span class="m">3500</span>,5800,3600,5900<span class="w"> </span>--bbox-mode<span class="o">=</span>within<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--citygml-version<span class="o">=</span><span class="m">2</span>.0<span class="w"> </span>--output<span class="o">=</span>center
 </code></pre></div>
-<h3 id="adjacent-areas-without-duplicates">Adjacent areas without duplicates<a class="headerlink" href="#adjacent-areas-without-duplicates" title="Permanent link">&para;</a></h3>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools subset data <span class="se">^</span>
+<span class="se"> </span>   --type-name=Building --bbox=3500,5800,3600,5900 --bbox-mode=within <span class="se">^</span>
+<span class="se"> </span>   --citygml-version=2.0 --output=center
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><strong>Adjacent areas without duplicates</strong></p>
 <p>Split a file into two adjacent areas. City objects on the common border are only written to the first one:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Linux</label><label for="__tabbed_2_2">Windows CMD</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Linux</label><label for="__tabbed_4_2">Windows CMD</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span>--duplicate-mode<span class="o">=</span>first<span class="w"> </span><span class="se">\</span>
@@ -1582,10 +1530,24 @@ in the folder <code>center</code>:</p>
 </div>
 </div>
 </div>
-<h3 id="small-test-file-without-vegetation">Small test file without vegetation<a class="headerlink" href="#small-test-file-without-vegetation" title="Permanent link">&para;</a></h3>
+<p><strong>Small test file without vegetation</strong></p>
 <p>Write the first 1000 city objects that are not vegetation to the folder <code>sample</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span>--type-name<span class="o">=</span>SolitaryVegetationObject,PlantCover<span class="w"> </span>--invert<span class="w"> </span>--limit<span class="o">=</span><span class="m">1000</span><span class="w"> </span>--output<span class="o">=</span>sample
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Linux</label><label for="__tabbed_5_2">Windows CMD</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code>citygml-tools<span class="w"> </span>subset<span class="w"> </span>city.gml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--type-name<span class="o">=</span>SolitaryVegetationObject,PlantCover<span class="w"> </span>--invert<span class="w"> </span>--limit<span class="o">=</span><span class="m">1000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--output<span class="o">=</span>sample
 </code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-bat highlight"><pre><span></span><code>citygml-tools subset city.gml <span class="se">^</span>
+<span class="se"> </span>   --type-name=SolitaryVegetationObject,PlantCover --invert --limit=1000 <span class="se">^</span>
+<span class="se"> </span>   --output=sample
+</code></pre></div>
+</div>
+</div>
+</div>
 
 
 
